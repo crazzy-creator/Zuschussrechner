@@ -1,0 +1,90 @@
+# Zuschussrechner – Projektwissen für Claude
+
+Web-App (eine HTML-Seite, ohne Server) für Familien in Deutschland: zeigt, welche Leistungen
+wahrscheinlich zustehen, wo und wie man sie beantragt, und füllt amtliche Antragsformulare aus.
+Der Projektinhaber spricht Deutsch. Antworten, Texte in der App und Kommentare auf Deutsch.
+Regionen bisher: **Sachsen** (Landkreis Zwickau mit Werdau und Stadt Zwickau) und **Bayern** (Stadt Augsburg).
+
+## Grundsätze (nicht verhandelbar)
+
+- **Datenschutz:** Alle persönlichen Daten bleiben verschlüsselt auf dem Gerät. Kein Server, kein Konto,
+  kein Upload, keine Analyse- oder Tracking-Dienste. Die App lädt nur herunter (Internet → Gerät), nie umgekehrt.
+- Keine fremden Hosts zur Laufzeit: Bibliotheken, Schriften, Texterkennung liegen im Repository.
+- **Formulare werden nicht mitgeliefert.** Die Nutzer laden sie über den offiziellen Link selbst herunter
+  und wählen die Datei einmal in der App aus. Die App prüft die Fassung (`SIG`) und speichert sie
+  verschlüsselt (IndexedDB-Schlüssel `form:<id>`, Metadaten in `S.fm`).
+- Zahlen und Regeln vor Änderungen per Websuche prüfen (Stand nennen). Nichts aus dem Gedächtnis behaupten.
+- Farben im Ergebnis: Ja = blau, Prüfen = gelb, „eher nicht“ = orange, klares Nein = rot (`hard: true`).
+
+## Dateien
+
+| Pfad | Inhalt |
+|---|---|
+| `index.html` | die komplette App (HTML, CSS, JS in einer Datei, Skript in `{ }`-Block) |
+| `sw.js` | Service Worker für den Offline-Start. **Nicht von Hand ändern** – `python3 tools/make_sw.py` |
+| `manifest.webmanifest`, `icons/` | Home-Bildschirm (Name, Symbol rot #e3120b mit Haus und €) |
+| `lib/` | pdf-lib 1.17.1 (Formulare füllen), jsPDF 2.5.1 (Antragsmappe) |
+| `ocr/` | tesseract.js 5.1.1 + deutsche Sprachdaten (`deu.js`). **`worker.min.js` ist gepatcht:** beim Zusammenfügen der Sprachen `t.data` → `t.code`, sonst hängt der Worker |
+| `fonts/` | Inter 400/500/600, Source Serif 4 600 (woff2) |
+| `tools/build_single.py` | baut `dist/Zuschussrechner.html`: alles in einer Datei (Android/PC, offline, ~4,7 MB) |
+| `tools/make_sw.py` | erzeugt `sw.js` neu (Version = Inhalts-Hash) |
+
+Nach jeder Änderung: `node --check` auf das Skript, `python3 tools/make_sw.py`, testen (Playwright), committen.
+
+## Veröffentlichungswege
+
+1. **GitHub Pages** (dieses Repo, öffentlich): `https://crazzy-creator.github.io/Zuschussrechner/` – mit Offline-Start.
+2. **claude.ai-Artefakt** `HXRkJHrRPFg7UcTxNDMKQT` (Titel „Zuschussrechner“): läuft in einem Sandbox-Frame,
+   dort sind Service Worker und `<a download>` gesperrt; Speichern über `claude.use('downloads')`.
+3. **Offline-Datei** aus `tools/build_single.py`. Auf dem iPhone ungeeignet (Dateien-App zeigt nur Vorschau).
+Der Text im Datenschutz-Fenster (`#privHost`) passt sich dem Ort an.
+
+## Technik
+
+- **Verschlüsselung:** WebCrypto PBKDF2 (310 000 Runden, SHA-256) → AES-256-GCM. IndexedDB `zuschussrechner`,
+  Store `kv` (`meta`, `data`, `doc:<id>`, `th:<id>`, `form:<id>`), Ersatz im Arbeitsspeicher, wenn IndexedDB fehlt.
+  Verschlüsselte Sicherung als Datei (Export/Import). Sperre nach 10 Minuten.
+- **Zustand `S`:** `h` (Haushalt, Region, Wohnung, Eigentum …), `persons[]` (Rolle eltern|kind|andere, Geburtsdatum,
+  Familienstand, Einkommen, Kinder-Angaben wie Betreuung/Schule), `exp[]` (Ausgaben), `inc[]` (sonstige Einnahmen),
+  `loans[]`, `docs[]` (gescannte Dokumente), `ben` (bereits bezogene Leistungen: wg, kiz, kg, uvg, gsg, sgb12, asyl),
+  `fm` (gespeicherte Formulare), `wgSnap` (Stand beim letzten Wohngeldantrag für die Veränderungsmitteilung).
+  Ankreuz-Bereiche sichern Eingaben beim Abwählen (`_bak`) und stellen sie beim erneuten Ankreuzen wieder her.
+- **Scanner:** Foto → Texterkennung → Schlüsselwörter (`KW`) → Vorschlag (Art, Person, Betrag, Rhythmus) mit
+  Bestätigung „Ja, stimmt“ / „Nein, anpassen“.
+- **Regeln:** `compute()` mit Tabelle `PARAM[2026]` (Kindergeld 259, KiZ max. 297, UVG 227/299/394,
+  Regelbedarfe, BuT Schulbedarf 195, Teilhabe 15, Elterngeld, Wohngeld-Vermögensgrenze 60 000 + 30 000 je weitere Person …).
+  Bürgergeld heißt seit 1.7.2026 **Grundsicherungsgeld**. Vermögen zählt bei KiZ/Grundsicherung (orange) und Wohngeld (rot).
+  Lastenzuschuss-Belastung = Kapitaldienst + 36 €/m²/Jahr Pauschale + Grundsteuer + Verwaltung + Erbbauzins − Zuschüsse.
+- **Region:** `KREISE` (4. Feld = Bundesland), `STELLEN` (zwickau, werdau, augsburg), `autoStelle()` nach PLZ/Ort
+  (08412 → Werdau, 0805x/0806x → Zwickau, 86150–86199 → Augsburg). `isBY()`, `isAUG()`, `portal()` (Amt24 bzw. BayernPortal).
+  Werdau hat eine eigene Wohngeldstelle: Stadtverwaltung Werdau, Markt 10-18, 08412 Werdau.
+- **Bayern-Besonderheiten:** kein Landeserziehungsgeld; Bayerisches Familiengeld nur für Kinder, die vor dem
+  1.1.2025 geboren sind (250 €, ab 3. Kind 300 €, 13.–36. Monat); Krippengeld läuft Ende 2026 aus;
+  100-€-Kindergartenzuschuss entfällt ab Januar 2027; Schulweg bis 10. Klasse kostenfrei; Augsburg Mietenstufe V.
+
+## Formulare (`FORMS`, Links zuletzt geprüft am 12.12.2026)
+
+| id | Formular | Quelle | Ausfüllen |
+|---|---|---|---|
+| `mz`, `lz` | Wohngeld Miet-/Lastenzuschuss (Sachsen) | Formularserver `fs.egov.sachsen.de` (`Wohngeld_MZ`/`_LZ`, Bereich `SMR`) | `fillMZ`, `fillLZ` (AcroForm) |
+| `heim`, `verdienst`, `veraend` | Heimbewohner, Verdienstbescheinigung, Veränderungsmitteilung (Sachsen) | Formularserver, Bereich `14167000_Wohngeld` | ja |
+| `but`, `butAusflug`, `butFahrt`, `butLern` | Bildung und Teilhabe, Landkreis Zwickau | `landkreis-zwickau.de/uploads/formulare/…_1271.pdf` | ja, je Kind |
+| `mzA`, `lzA` | Wohngeld Bayern-Fassung | `formular-service.augsburg.de/…/500/…_beantragung.pdf` | dieselben Funktionen, über `altBox()` |
+| `verdienstA` | Verdienstbescheinigung Bayern | `bauministerium.bayern.de/…/iic5_verdienstbescheinigung_wohngeld.pdf` | Text aufs Blatt (`stamper`) |
+| `butA` | BuT-Antrag mit Anlagen Augsburg (Fassungen 15.02.2024 und 01.07.2026) | `augsburg.de/…/Antragsformular_BUT_-_Stand_01.07.2026.pdf` | Text aufs Blatt, Fassung 2026: Kästchen Sozialhilfe x=234, „nein“ x=220 |
+| `lernA`, `hinweis` | nur Link | | – |
+
+Fallen in den Formularen (geprüft, nicht „korrigieren“):
+- LZ Sachsen: Feld `ErwerbStatus` enthält das Verhältnis, `VerhältnisAngP` den Erwerbsstatus (bei MZ umgekehrt).
+  Eigentum-Kästchen vertauscht benannt (landwirtschaftlich → `IchBinErbbauberechtigter`, Erbbau → `IchBinLandwirtschaft`,
+  Dauerwohnrecht → `Nießbrauchrecht`). Bei „Sonstige Einnahmen“ sind Höhe/Art und Datum/Art/Grund/Brutto vertauscht.
+- Bayern-Fassung: Ankreuzkästchen statt Optionsfelder, teils falsch benannt (z. B. `IIchBinVerwandtVerJa`,
+  Garage/Stellplatz „vermietet“ über Kreuz, MZ „Weiterleistungsantrag“ = Erhöhungsantrag) – Zuordnung in `altBox()` nach Lage auf der Seite.
+- BuT Ausflug: das erste Kästchen ist die Einwilligung – nie automatisch ankreuzen.
+- MZ Sachsen: Unterschriftsdatum `MZ1.3-DA_HinweisDatumUnterschrift`.
+Neue Formularfassung: Felder vergleichen (pypdf/pdf-lib), `SIG` und Zuordnung anpassen, ausgefülltes PDF ansehen.
+
+## Offene Ideen
+
+- Weitere Landkreise/Bundesländer; Lernförderung Augsburg ausfüllen.
+- Regelmäßige Prüfung der Formular-Links (z. B. wöchentlich), Datum `LINKS_CHECKED` pflegen.

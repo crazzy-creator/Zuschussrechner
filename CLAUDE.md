@@ -51,11 +51,15 @@ Der Text im Datenschutz-Fenster (`#privHost`) passt sich dem Ort an.
   Ankreuz-Bereiche sichern Eingaben beim Abwählen (`_bak`) und stellen sie beim erneuten Ankreuzen wieder her.
 - **Scanner:** zwei Wege – „Foto aufnehmen“ (`#d_file`, `capture`) und „Aus Galerie oder Dateien“ (`#d_gal`, ohne `capture`).
   Danach automatisch zuschneiden (`findSheet`: größte helle Fläche → konvexe Hülle → größtes Viereck; `cropDialog` zum
-  Anpassen der Ecken; `warpSheet` entzerrt perspektivisch, fast-A4 wird exakt A4), dann Texterkennung → Schlüsselwörter
+  Anpassen der Ecken; `warpSheet` entzerrt perspektivisch, fast-A4 wird exakt A4; zweite Otsu-Schwelle für beschattetes
+  Papier; reicht das Papier an zwei gegenüberliegende Ränder, wird nicht zugeschnitten). Scan-Modus gleicht Schatten aus
+  (Teilen durch die örtliche Papierhelligkeit). Dann Texterkennung → Schlüsselwörter
   (`KW`) → Vorschlag (Art, Person, Betrag, Rhythmus) mit Bestätigung „Ja, stimmt“ / „Nein, anpassen“.
 - **Versorger (`S.h.util`, €/Monat):** Wasser, Müll, Gas, Fernwärme/Öl, Strom, Internet/Telefon, Rundfunk.
   Wasser, Müll und Heizung zählen bei Grundsicherungsgeld/KiZ zu den Wohnkosten (`Wdir`), nicht beim Wohngeld;
-  Strom/Telefon/Rundfunk erhöhen keine Leistung. Scanner-Typen strom, gas, wasser, waerme, muell, telekom, rundfunk, stadtwerke.
+  Strom/Telefon/Rundfunk erhöhen keine Leistung. Scanner-Typen strom, gas, wasser (inkl. Fäkalien-/Abwasserentsorgung),
+  waerme, muell, telekom, rundfunk, stadtwerke. Einzelrechnungen ohne Abschlag/Rhythmus werden nur abgelegt.
+  Betragssuche: Summenwörter in `PRI_ALL` (zuerst „noch zu zahlen“), Steuerzeilen (`PRI_NEG`) abgewertet, Betrag auch in der Folgezeile.
 - **Regeln:** `compute()` mit Tabelle `PARAM[2026]` (Kindergeld 259, KiZ max. 297, UVG 227/299/394,
   Regelbedarfe, BuT Schulbedarf 195, Teilhabe 15, Elterngeld, Wohngeld-Vermögensgrenze 60 000 + 30 000 je weitere Person …).
   Bürgergeld heißt seit 1.7.2026 **Grundsicherungsgeld**. Vermögen zählt bei KiZ/Grundsicherung (orange) und Wohngeld (rot).

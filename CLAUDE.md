@@ -23,7 +23,7 @@ Regionen bisher: **Sachsen** (Landkreis Zwickau mit Werdau und Stadt Zwickau) un
 | `index.html` | die komplette App (HTML, CSS, JS in einer Datei, Skript in `{ }`-Block) |
 | `sw.js` | Service Worker für den Offline-Start. **Nicht von Hand ändern** – `python3 tools/make_sw.py` |
 | `manifest.webmanifest`, `icons/` | Home-Bildschirm (Name, Symbol rot #e3120b mit Haus und €) |
-| `lib/` | pdf-lib 1.17.1 (Formulare füllen), jsPDF 2.5.1 (Antragsmappe) |
+| `lib/` | pdf-lib 1.17.1 (Formulare füllen), jsPDF 2.5.1 (Antragsmappe), pdf.js 3.11.174 (Seiten als Bild) |
 | `ocr/` | tesseract.js 5.1.1 + deutsche Sprachdaten (`deu.js`). **`worker.min.js` ist gepatcht:** beim Zusammenfügen der Sprachen `t.data` → `t.code`, sonst hängt der Worker |
 | `fonts/` | Inter 400/500/600, Source Serif 4 600 (woff2) |
 | `tools/build_single.py` | baut `dist/Zuschussrechner.html`: alles in einer Datei (Android/PC, offline, ~4,7 MB) |
@@ -45,7 +45,11 @@ Der Text im Datenschutz-Fenster (`#privHost`) passt sich dem Ort an.
 
 - **Verschlüsselung:** WebCrypto PBKDF2 (310 000 Runden, SHA-256) → AES-256-GCM. IndexedDB `zuschussrechner`,
   Store `kv` (`meta`, `data`, `doc:<id>`, `th:<id>`, `form:<id>`), Ersatz im Arbeitsspeicher, wenn IndexedDB fehlt.
-  Verschlüsselte Sicherung als Datei (Export/Import). Sperre nach 10 Minuten.
+  Verschlüsselte Sicherung als Datei (Export/Import) **ohne `form:`-Einträge** (leere Formulare holt die App neu;
+  `syncForms()` entfernt nach dem Entsperren Vermerke in `S.fm` ohne Datei). Sperre nach 10 Minuten.
+- **Eingereichte Anträge:** im Ausfüll-Dialog „Als eingereicht speichern“ → pdf.js (`lib/pdf.min.js` 3.11.174) rendert jede
+  Seite (1600 px, JPEG) → Dokument Typ `antrag` mit `pages`; Seite 1 = `doc:<id>`, weitere = `doc:<id>.<n>`.
+  Setzt den Status der Leistung auf „beantragt“. Scans werden mit 1600 px / Qualität 0,8 gespeichert.
 - **Zustand `S`:** `h` (Haushalt, Region, Wohnung, Eigentum …), `persons[]` (Rolle eltern|kind|andere, Geburtsdatum,
   Familienstand, Einkommen, Kinder-Angaben wie Betreuung/Schule), `exp[]` (Ausgaben), `inc[]` (sonstige Einnahmen),
   `loans[]`, `docs[]` (gescannte Dokumente), `ben` (bereits bezogene Leistungen: wg, kiz, kg, uvg, gsg, sgb12, asyl),

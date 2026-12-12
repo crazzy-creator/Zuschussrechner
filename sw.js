@@ -1,12 +1,14 @@
 // Service Worker: speichert die App auf dem Gerät, damit sie auch ohne Internet startet.
 // Er lädt nur die App-Dateien dieser Seite herunter und sendet nichts.
-const VERSION = 'zr-96618a8f4c';
+const VERSION = 'zr-6a37ed6418';
 const FILES = [
  "./",
  "index.html",
  "manifest.webmanifest",
  "lib/jspdf.umd.min.js",
  "lib/pdf-lib.min.js",
+ "lib/pdf.min.js",
+ "lib/pdf.worker.min.js",
  "fonts/inter-latin-400-normal.woff2",
  "fonts/inter-latin-500-normal.woff2",
  "fonts/inter-latin-600-normal.woff2",

@@ -347,7 +347,7 @@ details.nein summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 #cropWrap .hd{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:rgba(227,18,11,.85);box-shadow:0 1px 6px rgba(0,0,0,.5);touch-action:none}
 #cropDlg .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:20;display:grid;place-items:center;padding:16px}
-#viewer img{max-width:100%;max-height:85vh;border-radius:6px}
+#vPages{max-height:92vh;overflow-y:auto;display:grid;gap:10px;justify-items:center}#viewer img{max-width:100%;max-height:85vh;border-radius:6px}
 #viewer button{position:absolute;top:12px;right:12px}
 </style>
 <section data-v="dokumente" class="hide">
@@ -374,6 +374,7 @@ details.nein summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
   <p>Die Daten liegen nur in diesem Browser. Wenn du Browserdaten löschst, das Handy wechselst oder der Browser den Speicher leert, sind sie weg. Exportiere deshalb regelmäßig eine Sicherung. Sie ist mit deinem Passwort verschlüsselt.</p>
   <div class="addrow">
     <button class="pri" id="exportBtn" type="button">Sicherung exportieren</button>
+    <p class="small mut">Die Sicherung ist eine verschlüsselte Datei (.json) mit allen Angaben und Dokumenten – lesbar nur mit deinem Passwort. Leere Formulare sind nicht enthalten, die holt die App bei Bedarf neu. Eingereichte Anträge liegen als Kopie unter „Dokumente“ und sind dabei.</p>
     <label class="btn sec" for="importApp">Sicherung importieren</label>
     <input type="file" id="importApp" accept=".json,application/json" class="hide">
   </div>
@@ -419,6 +420,11 @@ table td:last-child{text-align:right;white-space:nowrap}
     <h3 id="fillH" style="font-size:22px">Antrag ausgefüllt</h3>
     <p id="fillSum" style="margin:8px 0"></p>
     <div id="fillMiss"></div>
+    <div id="fillSubBox" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px">
+      <b>Schon abgegeben?</b>
+      <p class="small mut" style="margin:4px 0 8px">Speichert eine Kopie dieses Antrags als Bilder unter „Dokumente“ – so hast du nachher den Nachweis, was du eingereicht hast. Unterschrift und spätere Änderungen von Hand sind darin nicht enthalten.</p>
+      <button id="fillSub" class="sec" type="button" style="width:100%">Als eingereicht speichern</button>
+    </div>
     <div class="addrow" style="justify-content:flex-end"><button id="fillNew" class="sec" type="button">Anderes Formular wählen</button><button id="fillClose" type="button">Schließen</button><button id="fillSave" class="pri" type="button">PDF speichern</button></div>
   </div>
 </div>
@@ -449,7 +455,7 @@ table td:last-child{text-align:right;white-space:nowrap}
   <button class="sec" id="getClose" type="button" style="width:100%;margin-top:8px">Schließen</button>
 </div></div>
 <div id="dlg" class="hide"><div><p id="dlgMsg"></p><div class="addrow"><button id="dlgNo" type="button">Abbrechen</button><button class="pri" id="dlgYes" type="button">OK</button></div></div></div>
-<div id="viewer" class="hide"><img alt="Dokument"><button type="button" id="vClose">Schließen</button></div>
+<div id="viewer" class="hide"><div id="vPages"></div><button type="button" id="vClose">Schließen</button></div>
 <style>
 #ocr{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:22;overflow-y:auto;padding:16px}
 #ocr .box{background:var(--card);border-radius:16px;max-width:460px;margin:4vh auto;padding:18px}
@@ -554,8 +560,8 @@ const FREQ = {monat:'pro Monat', jahr:'pro Jahr', einmal:'einmalig'};
 const INC = {miete:'Mieteinnahmen (Überschuss)', minijob:'Minijob / Nebenjob', selbst:'Selbstständig (Gewinn)', rente:'Rente / Pension', alg:'Arbeitslosen- / Krankengeld', elterngeld:'Elterngeld (laufend)', unterhalt:'Unterhalt (für Erwachsene)', kapital:'Zinsen / Dividenden', weihnacht:'Weihnachts- / Urlaubsgeld', einmal:'Einmalige Einnahme (Abfindung, Nachzahlung …)', geschenk:'Geld von Verwandten außerhalb des Haushalts', sonst:'Sonstige Einnahme'};
 const ERW = ['minijob','selbst'];
 const BETR = {keine:'Zu Hause', krippe:'Krippe / Tagespflege', kita:'Kindergarten', hort:'Schule + Hort', schule:'Schule', ausbildung:'Ausbildung / Studium'};
-const DOCT = {ausweis:'Personalausweis / Pass', geburt:'Geburtsurkunde', gehalt:'Gehaltsnachweis', miete:'Mietvertrag / Mietbescheinigung', nk:'Nebenkostenabrechnung', konto:'Kontoauszug', bescheid:'Bescheid (Kindergeld, Wohngeld …)', schule:'Schulbescheinigung', betreuung:'Betreuungsvertrag Kita / Hort', essen:'Essensvertrag / -rechnung', elternbrief:'Elternbrief / Rechnung Ausflug', unterhalt:'Unterhaltsnachweis / Urteil', steuer:'Steuerbescheid', arbeitgeber:'Arbeitgeberbescheinigung', verein:'Vereins- / Musikschulbeitrag', kredit:'Darlehen / Kreditauszug', arzt:'Ärztliche Bescheinigung (Entbindungstermin)', kaufvertrag:'Kaufvertrag (Notar)', grundbuch:'Grundbuchauszug', darlehensvertrag:'Darlehensvertrag', fremdmittel:'Fremdmittelbescheinigung der Bank', grundsteuer:'Grundsteuerbescheid', wohnflaeche:'Nachweis der Wohnfläche', rente:'Rentenbescheid', schwerbeh:'Schwerbehindertenausweis / Pflegegradbescheid', aufenthalt:'Aufenthaltstitel', mietzahlung:'Mietzahlungsnachweise (letzte 3 Monate)', kabel:'Kabelvertrag / -rechnung', verdienst:'Verdienstbescheinigung (vom Arbeitgeber)', kindergeld:'Kindergeldnachweis (Bescheid oder Kontoauszug)', vaterschaft:'Betreuungserklärung / Vaterschaftsanerkennung', ausbildung:'Ausbildungsvertrag / Schul- oder Immatrikulationsbescheinigung', bafoeg:'BAföG-, BAB- oder Stipendiumsbescheid', vollmacht:'Vollmacht / Betreuerausweis', heimvertrag:'Heimvertrag und aktuelle Heimrechnung', meldung:'Meldebestätigung', gewerbe:'Gewerbeanmeldung', euer:'Gewinnermittlung (EÜR / GuV) und Ergänzungsblatt', vermoegen:'Vermögensnachweise (Sparbuch, Depot, Bausparvertrag)', versicherung:'Nachweis Kranken-, Renten-, Pflegeversicherungsbeiträge', pflegekind:'Bescheid des Jugendamts (Pflegekind)', strom:'Stromrechnung / Abschlag', gas:'Gasrechnung / Abschlag', wasser:'Wasser / Abwasser (Wasserwerk, Zweckverband)', waerme:'Fernwärme / Heizöl / Pellets', muell:'Müll- / Abfallgebühren', telekom:'Internet / Telefon / Handy', rundfunk:'Rundfunkbeitrag', stadtwerke:'Stadtwerke-Rechnung (Strom, Gas, Wasser, Wärme)', sonst:'Sonstiges'};
-const DOCSRC = {ausweis:'Bürgeramt deiner Stadt oder Gemeinde', geburt:'Standesamt des Geburtsorts – nach der Geburt gibt es Ausfertigungen für Kindergeld und Elterngeld', gehalt:'Arbeitgeber bzw. Lohnbüro (monatliche Entgeltabrechnung)', miete:'Vermieter – die Mietbescheinigung ist ein Formular des Amts, das der Vermieter ausfüllt', nk:'Vermieter oder Hausverwaltung (jährliche Abrechnung)', konto:'Bank bzw. Online-Banking, meist die letzten 1–3 Monate', bescheid:'Kommt per Post von Familienkasse, Wohngeldstelle oder Jobcenter', schule:'Schulsekretariat', betreuung:'Kita- oder Hortleitung bzw. Träger', essen:'Essensanbieter oder Schule', elternbrief:'Lehrkraft, Erzieher bzw. Schule oder Kita', unterhalt:'Familiengericht (Beschluss), Jugendamt (Beistandschaft) oder Kontoauszüge mit den Zahlungen', steuer:'Finanzamt (ELSTER-Postfach)', arbeitgeber:'Personalabteilung – meist ein Formular des Amts', verein:'Verein oder Musikschule (Beitragsbescheinigung)', kredit:'Bank (Jahreskontoauszug des Darlehens)', arzt:'Frauenarzt oder Hebamme', kaufvertrag:'Notar bzw. deine Unterlagen vom Kauf', grundbuch:'Grundbuchamt beim Amtsgericht (gegen Gebühr) oder über den Notar', darlehensvertrag:'Deine Bank (Kopie anfordern)', fremdmittel:'Deine Bank – ein Formular der Wohngeldstelle, das die Bank ausfüllt', grundsteuer:'Stadt bzw. Gemeinde (Steueramt), kommt jährlich per Post', wohnflaeche:'Bauunterlagen, Kaufvertrag oder Exposé, sonst selbst berechnen', rente:'Deutsche Rentenversicherung', schwerbeh:'Versorgungsamt bzw. Pflegekasse', aufenthalt:'Ausländerbehörde', mietzahlung:'Kontoauszüge deiner Bank', kabel:'Kabelanbieter bzw. Vermieter', verdienst:'Formular aus der App ausfüllen lassen – vom Arbeitgeber', kindergeld:'Familienkasse (Bescheid) oder Kontoauszug', vaterschaft:'Jugendamt oder Standesamt; Betreuungserklärung formlos selbst', ausbildung:'Ausbildungsbetrieb, Schule oder Hochschule', bafoeg:'BAföG-Amt, Arbeitsagentur bzw. Stiftung', vollmacht:'Notar bzw. Betreuungsgericht', heimvertrag:'Heimverwaltung', meldung:'Bürgeramt', gewerbe:'Gewerbeamt der Gemeinde', euer:'Steuerberater bzw. eigene Buchhaltung', vermoegen:'Bank, Bausparkasse, Versicherung', versicherung:'Kontoauszug oder Bescheinigung der Kasse', pflegekind:'Jugendamt', strom:'Stromanbieter bzw. Stadtwerke (Jahresabrechnung, Abschlagsplan)', gas:'Gasanbieter bzw. Stadtwerke (Jahresabrechnung, Abschlagsplan)', wasser:'Wasserwerk, Zweckverband oder Stadtwerke; bei Mietern oft in der Nebenkostenabrechnung', waerme:'Fernwärmeversorger bzw. Rechnung des Brennstoffhändlers', muell:'Gebührenbescheid der Stadt bzw. des Abfallverbands; bei Mietern oft in der Nebenkostenabrechnung', telekom:'Telefon- bzw. Internetanbieter (Rechnung im Kundenportal)', rundfunk:'ARD ZDF Deutschlandradio Beitragsservice', stadtwerke:'Stadtwerke (Kundenportal oder Post)', sonst:''};
+const DOCT = {ausweis:'Personalausweis / Pass', geburt:'Geburtsurkunde', gehalt:'Gehaltsnachweis', miete:'Mietvertrag / Mietbescheinigung', nk:'Nebenkostenabrechnung', konto:'Kontoauszug', bescheid:'Bescheid (Kindergeld, Wohngeld …)', schule:'Schulbescheinigung', betreuung:'Betreuungsvertrag Kita / Hort', essen:'Essensvertrag / -rechnung', elternbrief:'Elternbrief / Rechnung Ausflug', unterhalt:'Unterhaltsnachweis / Urteil', steuer:'Steuerbescheid', arbeitgeber:'Arbeitgeberbescheinigung', verein:'Vereins- / Musikschulbeitrag', kredit:'Darlehen / Kreditauszug', arzt:'Ärztliche Bescheinigung (Entbindungstermin)', kaufvertrag:'Kaufvertrag (Notar)', grundbuch:'Grundbuchauszug', darlehensvertrag:'Darlehensvertrag', fremdmittel:'Fremdmittelbescheinigung der Bank', grundsteuer:'Grundsteuerbescheid', wohnflaeche:'Nachweis der Wohnfläche', rente:'Rentenbescheid', schwerbeh:'Schwerbehindertenausweis / Pflegegradbescheid', aufenthalt:'Aufenthaltstitel', mietzahlung:'Mietzahlungsnachweise (letzte 3 Monate)', kabel:'Kabelvertrag / -rechnung', verdienst:'Verdienstbescheinigung (vom Arbeitgeber)', kindergeld:'Kindergeldnachweis (Bescheid oder Kontoauszug)', vaterschaft:'Betreuungserklärung / Vaterschaftsanerkennung', ausbildung:'Ausbildungsvertrag / Schul- oder Immatrikulationsbescheinigung', bafoeg:'BAföG-, BAB- oder Stipendiumsbescheid', vollmacht:'Vollmacht / Betreuerausweis', heimvertrag:'Heimvertrag und aktuelle Heimrechnung', meldung:'Meldebestätigung', gewerbe:'Gewerbeanmeldung', euer:'Gewinnermittlung (EÜR / GuV) und Ergänzungsblatt', vermoegen:'Vermögensnachweise (Sparbuch, Depot, Bausparvertrag)', versicherung:'Nachweis Kranken-, Renten-, Pflegeversicherungsbeiträge', pflegekind:'Bescheid des Jugendamts (Pflegekind)', strom:'Stromrechnung / Abschlag', gas:'Gasrechnung / Abschlag', wasser:'Wasser / Abwasser (Wasserwerk, Zweckverband)', waerme:'Fernwärme / Heizöl / Pellets', muell:'Müll- / Abfallgebühren', telekom:'Internet / Telefon / Handy', rundfunk:'Rundfunkbeitrag', stadtwerke:'Stadtwerke-Rechnung (Strom, Gas, Wasser, Wärme)', antrag:'Eingereichter Antrag (Kopie)', sonst:'Sonstiges'};
+const DOCSRC = {ausweis:'Bürgeramt deiner Stadt oder Gemeinde', geburt:'Standesamt des Geburtsorts – nach der Geburt gibt es Ausfertigungen für Kindergeld und Elterngeld', gehalt:'Arbeitgeber bzw. Lohnbüro (monatliche Entgeltabrechnung)', miete:'Vermieter – die Mietbescheinigung ist ein Formular des Amts, das der Vermieter ausfüllt', nk:'Vermieter oder Hausverwaltung (jährliche Abrechnung)', konto:'Bank bzw. Online-Banking, meist die letzten 1–3 Monate', bescheid:'Kommt per Post von Familienkasse, Wohngeldstelle oder Jobcenter', schule:'Schulsekretariat', betreuung:'Kita- oder Hortleitung bzw. Träger', essen:'Essensanbieter oder Schule', elternbrief:'Lehrkraft, Erzieher bzw. Schule oder Kita', unterhalt:'Familiengericht (Beschluss), Jugendamt (Beistandschaft) oder Kontoauszüge mit den Zahlungen', steuer:'Finanzamt (ELSTER-Postfach)', arbeitgeber:'Personalabteilung – meist ein Formular des Amts', verein:'Verein oder Musikschule (Beitragsbescheinigung)', kredit:'Bank (Jahreskontoauszug des Darlehens)', arzt:'Frauenarzt oder Hebamme', kaufvertrag:'Notar bzw. deine Unterlagen vom Kauf', grundbuch:'Grundbuchamt beim Amtsgericht (gegen Gebühr) oder über den Notar', darlehensvertrag:'Deine Bank (Kopie anfordern)', fremdmittel:'Deine Bank – ein Formular der Wohngeldstelle, das die Bank ausfüllt', grundsteuer:'Stadt bzw. Gemeinde (Steueramt), kommt jährlich per Post', wohnflaeche:'Bauunterlagen, Kaufvertrag oder Exposé, sonst selbst berechnen', rente:'Deutsche Rentenversicherung', schwerbeh:'Versorgungsamt bzw. Pflegekasse', aufenthalt:'Ausländerbehörde', mietzahlung:'Kontoauszüge deiner Bank', kabel:'Kabelanbieter bzw. Vermieter', verdienst:'Formular aus der App ausfüllen lassen – vom Arbeitgeber', kindergeld:'Familienkasse (Bescheid) oder Kontoauszug', vaterschaft:'Jugendamt oder Standesamt; Betreuungserklärung formlos selbst', ausbildung:'Ausbildungsbetrieb, Schule oder Hochschule', bafoeg:'BAföG-Amt, Arbeitsagentur bzw. Stiftung', vollmacht:'Notar bzw. Betreuungsgericht', heimvertrag:'Heimverwaltung', meldung:'Bürgeramt', gewerbe:'Gewerbeamt der Gemeinde', euer:'Steuerberater bzw. eigene Buchhaltung', vermoegen:'Bank, Bausparkasse, Versicherung', versicherung:'Kontoauszug oder Bescheinigung der Kasse', pflegekind:'Jugendamt', strom:'Stromanbieter bzw. Stadtwerke (Jahresabrechnung, Abschlagsplan)', gas:'Gasanbieter bzw. Stadtwerke (Jahresabrechnung, Abschlagsplan)', wasser:'Wasserwerk, Zweckverband oder Stadtwerke; bei Mietern oft in der Nebenkostenabrechnung', waerme:'Fernwärmeversorger bzw. Rechnung des Brennstoffhändlers', muell:'Gebührenbescheid der Stadt bzw. des Abfallverbands; bei Mietern oft in der Nebenkostenabrechnung', telekom:'Telefon- bzw. Internetanbieter (Rechnung im Kundenportal)', rundfunk:'ARD ZDF Deutschlandradio Beitragsservice', stadtwerke:'Stadtwerke (Kundenportal oder Post)', antrag:'Kopie aus der App – gespeichert beim Einreichen', sonst:''};
 
 /* ===================== Helfer ===================== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -640,7 +646,7 @@ $('#lockForm').addEventListener('submit', async e => {
     }
     $('#pw1').value = $('#pw2').value = '';
     $('#lock').classList.add('hide'); $('#app').classList.remove('hide');
-    renderAll(); show(location.hash.slice(1) || 'start'); bump(); setTimeout(preloadOCR, 800); setTimeout(() => { loadPdfLib().catch(() => {}); loadPDF().catch(() => {}); }, 3000);
+    renderAll(); syncForms(); show(location.hash.slice(1) || 'start'); bump(); setTimeout(preloadOCR, 800); setTimeout(() => { loadPdfLib().catch(() => {}); loadPDF().catch(() => {}); }, 3000);
   } catch (x) { err.textContent = x.message || 'Fehler beim Entschlüsseln.'; }
   $('#lockBtn').disabled = false; $('#lockBtn').textContent = hasVault ? 'Entsperren' : 'Tresor anlegen';
 });
@@ -1652,6 +1658,7 @@ async function checkForm(id, bytes){
   return '';
 }
 const formMeta = id => (S.fm || {})[id];
+async function syncForms(){ let ch = false; for (const id of Object.keys(S.fm || {})) { try { if (!(await store.get('form:' + id))) { delete S.fm[id]; ch = true; } } catch (e) {} } if (ch) { dirty(); try { renderDocs(); } catch (e) {} } }
 async function formBytes(id){ try { const rec = await store.get('form:' + id); if (rec) return await open_(rec); } catch (e) {} return null; }
 async function keepForm(id, bytes){
   const err = await checkForm(id, bytes); if (err) { toast(err); return false; }
@@ -1667,7 +1674,7 @@ let FILLED = null, FILLKIND = null;
 async function runFill(kind, bytes){
   try {
     toast('Formular wird ausgefüllt …');
-    FILLED = await FORMS[kind].fill(bytes); FILLKIND = kind;
+    FILLED = await FORMS[kind].fill(bytes); FILLKIND = kind; { const b = $('#fillSub'); b.disabled = false; b.textContent = 'Als eingereicht speichern'; }
     if (['lz','mz','heim','lzA','mzA'].includes(kind)) { S.wgSnap = wgSnap(); dirty(); }
     $('#fillH').textContent = FORMS[kind].t;
     $('#fillSum').textContent = FILLED.n + ' Felder wurden aus deinen Daten ausgefüllt. Die übrigen bleiben frei, du kannst sie im PDF-Programm oder von Hand ergänzen.';
@@ -1692,6 +1699,25 @@ $('#formFile').addEventListener('change', async e => { const f = e.target.files[
 $('#getPick').onclick = () => $('#formFile').click();
 $('#getClose').onclick = () => { $('#getDlg').classList.add('hide'); PENDTHEN = null; };
 $('#fillClose').onclick = () => $('#fillDlg').classList.add('hide');
+// Eingereichten Antrag als Bilder sichern (pdf.js rendert die Seiten auf dem Gerät)
+async function loadPdfJs(){ if (window.pdfjsLib) return window.pdfjsLib; await loadScript('lib/pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js'; return window.pdfjsLib; }
+const FORM_BEN = {lz:'wg', mz:'wg', heim:'wg', lzA:'wg', mzA:'wg', but:'but', butA:'but', butAusflug:'but', butFahrt:'but', butLern:'but'};
+$('#fillSub').onclick = async () => { if (!FILLED) return; const btn = $('#fillSub'); btn.disabled = true; btn.textContent = 'Kopie wird erstellt …';
+  try {
+    const lib = await loadPdfJs(), pdf = await lib.getDocument({data: FILLED.out.slice()}).promise, id = uid(); let w = 0, h = 0;
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const pg = await pdf.getPage(p), v0 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: 1600 / Math.max(v0.width, v0.height)});
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await pg.render({canvasContext: x, viewport: vp}).promise; const j = await toJpeg(c, 1600, false, 0.75);
+      await store.put('doc:' + id + (p > 1 ? '.' + p : ''), await seal(new Uint8Array(await j.blob.arrayBuffer())));
+      if (p === 1) { const t = await toJpeg(c, 320, false, 0.7); await store.put('th:' + id, await seal(new Uint8Array(await t.blob.arrayBuffer()))); w = j.w; h = j.h; }
+      btn.textContent = 'Seite ' + p + ' von ' + pdf.numPages + ' …';
+    }
+    S.docs.push({id, type: 'antrag', pid: '', desc: FORMS[FILLKIND].t + ' – eingereicht am ' + dDE(TODAY), amt: 0, freq: 'einmal', date: new Date().toLocaleDateString('de-DE'), w, h, pages: pdf.numPages, form: FILLKIND});
+    const b = FORM_BEN[FILLKIND]; S.st = S.st || {}; if (b && !['bewilligt'].includes((S.st[b] || {}).s)) S.st[b] = Object.assign({}, S.st[b], {s: 'beantragt', am: TODAY});
+    await saveNow(); renderDocs(); btn.textContent = '✓ Kopie gespeichert (' + pdf.numPages + ' Seiten)'; toast('Kopie unter „Dokumente“ gespeichert');
+  } catch (x) { btn.disabled = false; btn.textContent = 'Als eingereicht speichern'; toast('Kopie nicht möglich: ' + (x.message || x)); }
+};
 $('#fillNew').onclick = () => { $('#fillDlg').classList.add('hide'); getFormDlg(FILLKIND, 'fill'); };
 $('#fillSave').onclick = async () => { if (!FILLED) return; const nm = (S.persons.find(p => p.role === 'eltern') || {}).nachname || ''; await saveFile(FORMS[FILLKIND].t.replace(/[^A-Za-zÄÖÜäöüß0-9 ]/g, '').replace(/\s+/g, ' ').trim() + ' ' + nm + ' ' + TODAY + '.pdf', new Blob([FILLED.out], {type:'application/pdf'})); };
 function formsHTML(ids){
@@ -2077,7 +2103,7 @@ async function addDocs(e){
       const cr = await cropDialog(src, q); if (!cr) { toast('Foto verworfen'); continue; }
       if (cr.mode === 'crop') { try { toast('Blatt wird gerade gezogen …'); await new Promise(r => setTimeout(r, 30)); src = warpSheet(src, cr.q); } catch (x) { toast('Zuschneiden nicht möglich – das ganze Bild wird verwendet'); } }
     }
-    try { const scan = $('#d_scan').checked; full = await toJpeg(src, 2000, scan, 0.85); th = await toJpeg(src, 320, scan, 0.7); thumbU = URL.createObjectURL(th.blob); }
+    try { const scan = $('#d_scan').checked; full = await toJpeg(src, 1600, scan, 0.8); th = await toJpeg(src, 320, scan, 0.7); thumbU = URL.createObjectURL(th.blob); }
     catch (x) { toast('Ein Bild konnte nicht gelesen werden'); continue; }
     const dlg = ocrDialog(thumbU);
     const empty = {type:'sonst', pid:'', amt:0, freq:'einmal', desc:'', cat:'sonst', found:false};
@@ -2112,15 +2138,18 @@ function renderDocs(){
   $('#formsInfo').textContent = (stelleAdr().length ? 'Für: ' + stelleAdr()[0] + '. ' : '') + (st ? 'Quelle: ' + st.quelle + '. ' : '') + 'Auch leere Formulare enthalten schon die Anschrift deiner Wohngeldstelle.';
   $('#formsBox').innerHTML = formsHTML([...wgFormIds(), ...butFormIds()]);
   const pname = id => { const p = S.persons.find(x => x.id === id); return p ? (p.name || ROLE[p.role]) : 'Haushalt'; };
-  $('#dlist').innerHTML = S.docs.map(d => `<div class="doc"><div class="th" data-view="${d.id}"><img alt="" data-th="${d.id}"></div><div class="dm"><b>${esc(d.desc || DOCT[d.type] || d.type)}</b>${esc(pname(d.pid))} · ${esc(d.date)}${d.amt ? '<br>' + esc(fmtEur(num(d.amt)) + ' ' + (FREQ[d.freq] || '')) : ''}${d.note ? '<br>' + esc(d.note) : ''}</div><button class="del" data-deld="${d.id}" type="button">Löschen</button></div>`).join('') || '<p class="mut">Noch keine Dokumente.</p>';
+  $('#dlist').innerHTML = S.docs.map(d => `<div class="doc"><div class="th" data-view="${d.id}"><img alt="" data-th="${d.id}"></div><div class="dm"><b>${esc(d.desc || DOCT[d.type] || d.type)}</b>${esc(pname(d.pid))} · ${esc(d.date)}${d.pages > 1 ? ' · ' + d.pages + ' Seiten' : ''}${d.amt ? '<br>' + esc(fmtEur(num(d.amt)) + ' ' + (FREQ[d.freq] || '')) : ''}${d.note ? '<br>' + esc(d.note) : ''}</div><button class="del" data-deld="${d.id}" type="button">Löschen</button></div>`).join('') || '<p class="mut">Noch keine Dokumente.</p>';
   $('#pdfAll').classList.toggle('hide', !S.docs.length);
   $$('[data-th]').forEach(async im => { try { im.src = await thumbUrl(im.dataset.th); } catch (e) {} });
 }
 $('#dlist').addEventListener('click', async e => {
   const del = e.target.closest('[data-deld]');
-  if (del) { if (!await ask('Dieses Dokument löschen?')) return; const id = del.dataset.deld; S.docs = S.docs.filter(d => d.id !== id); await store.del('doc:' + id); await store.del('th:' + id); if (THUMB[id]) { URL.revokeObjectURL(THUMB[id]); delete THUMB[id]; } await saveNow(); renderDocs(); return; }
+  if (del) { if (!await ask('Dieses Dokument löschen?')) return; const id = del.dataset.deld, dd = S.docs.find(d => d.id === id); for (let p = 2; p <= ((dd && dd.pages) || 1); p++) await store.del('doc:' + id + '.' + p); S.docs = S.docs.filter(d => d.id !== id); await store.del('doc:' + id); await store.del('th:' + id); if (THUMB[id]) { URL.revokeObjectURL(THUMB[id]); delete THUMB[id]; } await saveNow(); renderDocs(); return; }
   const v = e.target.closest('[data-view]');
-  if (v) { const rec = await store.get('doc:' + v.dataset.view); if (!rec) return; const u = URL.createObjectURL(new Blob([await open_(rec)], {type:'image/jpeg'})); const im = $('#viewer img'); im.src = u; $('#viewer').classList.remove('hide'); $('#vClose').onclick = () => { $('#viewer').classList.add('hide'); URL.revokeObjectURL(u); }; }
+  if (v) { const id = v.dataset.view, dd = S.docs.find(d => d.id === id), n = (dd && dd.pages) || 1, us = [];
+    for (let p = 1; p <= n; p++) { const rec = await store.get('doc:' + id + (p > 1 ? '.' + p : '')); if (rec) us.push(URL.createObjectURL(new Blob([await open_(rec)], {type:'image/jpeg'}))); }
+    if (!us.length) return; $('#vPages').innerHTML = us.map((u, i) => `<img src="${u}" alt="Seite ${i + 1}">`).join(''); $('#viewer').classList.remove('hide'); $('#vPages').scrollTop = 0;
+    $('#vClose').onclick = () => { $('#viewer').classList.add('hide'); us.forEach(u => URL.revokeObjectURL(u)); $('#vPages').innerHTML = ''; }; }
 });
 
 /* ===================== Speichern / Downloads ===================== */
@@ -2151,10 +2180,10 @@ async function makePDF(r){
     docs.forEach((d, i) => { y = L((i + 1) + '. ' + (DOCT[d.type] || d.type) + (d.desc ? ' – ' + d.desc : '') + (d.amt ? ', ' + d.amt + ' EUR ' + (FREQ[d.freq] || '') : '') + ' (' + d.date + ')', y, 11); });
     if (r) { const miss = r.docs.filter(t => !S.docs.some(d => d.type === t)); if (miss.length) { y = L('Noch fehlend (ggf. nachreichen):', y + 6, 12, true); miss.forEach(t => { y = L('– ' + DOCT[t], y, 11); }); } }
     L('Kopien für den Antrag. Erstellt mit dem Zuschussrechner, ohne Gewähr.', 285, 8);
-    for (const d of docs) {
-      const rec = await store.get('doc:' + d.id); if (!rec) continue;
+    for (const d of docs) for (let p = 1; p <= (d.pages || 1); p++) {
+      const rec = await store.get('doc:' + d.id + (p > 1 ? '.' + p : '')); if (!rec) continue;
       const data = 'data:image/jpeg;base64,' + b64(await open_(rec));
-      pdf.addPage(); L((DOCT[d.type] || d.type) + (d.desc ? ' – ' + d.desc : ''), 12, 10, true);
+      pdf.addPage(); L((DOCT[d.type] || d.type) + (d.desc ? ' – ' + d.desc : '') + (d.pages > 1 ? ' (Seite ' + p + '/' + d.pages + ')' : ''), 12, 10, true);
       const mw = 180, mh = 265, s = Math.min(mw / d.w, mh / d.h);
       pdf.addImage(data, 'JPEG', 15 + (mw - d.w * s) / 2, 18, d.w * s, d.h * s);
     }
@@ -2168,7 +2197,7 @@ $('#pdfAll').onclick = () => makePDF(null);
 $('#exportBtn').onclick = async () => {
   await saveNow();
   const out = {app:'zuschussrechner', v:1, created: new Date().toISOString(), items:{}};
-  for (const k of await store.keys()) { const v = await store.get(k); if (k === 'meta') out.items[k] = {salt: b64(v.salt), iter: v.iter, check: {iv: b64(v.check.iv), ct: b64(v.check.ct)}}; else out.items[k] = {iv: b64(v.iv), ct: b64(v.ct)}; }
+  for (const k of await store.keys()) { if (k.startsWith('form:')) continue; /* leere Formulare holt die App neu */ const v = await store.get(k); if (k === 'meta') out.items[k] = {salt: b64(v.salt), iter: v.iter, check: {iv: b64(v.check.iv), ct: b64(v.check.ct)}}; else out.items[k] = {iv: b64(v.iv), ct: b64(v.ct)}; }
   const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   await saveFile('Zuschussrechner Sicherung ' + stamp + '.json', new Blob([JSON.stringify(out)], {type:'application/json'}));
 };

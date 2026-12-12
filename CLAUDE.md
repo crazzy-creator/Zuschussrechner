@@ -49,8 +49,13 @@ Der Text im Datenschutz-Fenster (`#privHost`) passt sich dem Ort an.
   `loans[]`, `docs[]` (gescannte Dokumente), `ben` (bereits bezogene Leistungen: wg, kiz, kg, uvg, gsg, sgb12, asyl),
   `fm` (gespeicherte Formulare), `wgSnap` (Stand beim letzten Wohngeldantrag für die Veränderungsmitteilung).
   Ankreuz-Bereiche sichern Eingaben beim Abwählen (`_bak`) und stellen sie beim erneuten Ankreuzen wieder her.
-- **Scanner:** Foto → Texterkennung → Schlüsselwörter (`KW`) → Vorschlag (Art, Person, Betrag, Rhythmus) mit
-  Bestätigung „Ja, stimmt“ / „Nein, anpassen“.
+- **Scanner:** zwei Wege – „Foto aufnehmen“ (`#d_file`, `capture`) und „Aus Galerie oder Dateien“ (`#d_gal`, ohne `capture`).
+  Danach automatisch zuschneiden (`findSheet`: größte helle Fläche → konvexe Hülle → größtes Viereck; `cropDialog` zum
+  Anpassen der Ecken; `warpSheet` entzerrt perspektivisch, fast-A4 wird exakt A4), dann Texterkennung → Schlüsselwörter
+  (`KW`) → Vorschlag (Art, Person, Betrag, Rhythmus) mit Bestätigung „Ja, stimmt“ / „Nein, anpassen“.
+- **Versorger (`S.h.util`, €/Monat):** Wasser, Müll, Gas, Fernwärme/Öl, Strom, Internet/Telefon, Rundfunk.
+  Wasser, Müll und Heizung zählen bei Grundsicherungsgeld/KiZ zu den Wohnkosten (`Wdir`), nicht beim Wohngeld;
+  Strom/Telefon/Rundfunk erhöhen keine Leistung. Scanner-Typen strom, gas, wasser, waerme, muell, telekom, rundfunk, stadtwerke.
 - **Regeln:** `compute()` mit Tabelle `PARAM[2026]` (Kindergeld 259, KiZ max. 297, UVG 227/299/394,
   Regelbedarfe, BuT Schulbedarf 195, Teilhabe 15, Elterngeld, Wohngeld-Vermögensgrenze 60 000 + 30 000 je weitere Person …).
   Bürgergeld heißt seit 1.7.2026 **Grundsicherungsgeld**. Vermögen zählt bei KiZ/Grundsicherung (orange) und Wohngeld (rot).

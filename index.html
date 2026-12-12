@@ -183,6 +183,11 @@ nav.tabs button[aria-selected=true]{background:var(--red);color:#fff}
     <div><label for="h_heiz">Heizkosten (€/Monat)</label><input id="h_heiz" data-h="heiz" inputmode="decimal"></div>
     <div><label for="h_fl">Wohnfläche (m²)</label><input id="h_fl" data-h="flaeche" inputmode="decimal"></div>
   </div>
+  <details class="sub" id="utilBox"><summary>Direkt an Versorger gezahlt (Stadtwerke, Wasserwerk, Strom …)</summary>
+    <p class="small mut">Nur Kosten, die du selbst an Stadtwerke, Wasserwerk, Abfallverband oder Anbieter zahlst – nicht die, die schon in der Miete oder Nebenkostenabrechnung stecken. Beträge pro Monat (Jahresbeträge durch 12). Rechnungen kannst du auch unter „Dokumente“ scannen.</p>
+    <div class="grid" id="utilGrid"></div>
+    <p class="small mut">So rechnet die App: Wasser, Müll und Heizung (Gas, Fernwärme, Öl) zählen beim Grundsicherungsgeld und Kinderzuschlag zu den Wohnkosten. Strom, Telefon und Rundfunkbeitrag zahlt man aus dem Regelsatz – sie erhöhen keine Leistung. Beim Wohngeld rechnet die App sie nicht ein; frag im Zweifel die Wohngeldstelle. Wer Grundsicherungsgeld, Sozialhilfe oder BAföG bekommt, kann sich vom Rundfunkbeitrag befreien lassen.</p>
+  </details>
   <div id="mietBox">
     <label class="chk"><input type="checkbox" data-h="untermiete"> Wir wohnen zur Untermiete</label>
     <label class="chk"><input type="checkbox" data-h="vermieterVerwandt"> Der Vermieter ist mit uns verwandt</label>
@@ -331,6 +336,16 @@ details.nein summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 .fbtn{display:flex;gap:8px}.fbtn button{min-height:40px}
 .cap{background:var(--panel);border-radius:14px;padding:16px;margin-top:14px}
 .capbtn{display:block;text-align:center;background:var(--red);color:#fff;border-color:var(--red);margin-top:12px}
+.capgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.capbtn.sec2{background:var(--panel);color:var(--ink);border-color:var(--line)}
+#utilBox{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:12px 0}#utilBox summary{cursor:pointer;font-weight:600;min-height:32px}
+#pickDlg,#cropDlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:23;display:grid;place-items:center;padding:12px}
+#pickDlg>div{background:var(--card);border-radius:14px;padding:18px;max-width:380px;width:100%;display:grid;gap:10px}
+#pickDlg.hide,#cropDlg.hide{display:none}
+#cropDlg>div{background:var(--card);border-radius:14px;padding:12px;max-width:560px;width:100%;max-height:96vh;display:flex;flex-direction:column;gap:10px}
+#cropWrap{position:relative;align-self:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#cropWrap canvas{display:block;max-width:100%;border-radius:6px}
+#cropWrap .hd{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:rgba(227,18,11,.85);box-shadow:0 1px 6px rgba(0,0,0,.5);touch-action:none}
+#cropDlg .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:20;display:grid;place-items:center;padding:16px}
 #viewer img{max-width:100%;max-height:85vh;border-radius:6px}
 #viewer button{position:absolute;top:12px;right:12px}
@@ -342,8 +357,10 @@ details.nein summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
     <label class="chk"><input type="checkbox" id="d_scan" checked> Scan-Modus (Graustufen, mehr Kontrast)</label>
     <label class="chk"><input type="checkbox" id="d_ocr" checked> Automatisch erkennen (Text wird auf dem Gerät gelesen)</label>
     <p class="small mut" id="ocrReady">Texterkennung wird vorbereitet …</p>
-    <label class="btn capbtn" for="d_file">Foto aufnehmen oder Bild wählen</label>
-    <input type="file" id="d_file" accept="image/*" capture="environment" class="hide" multiple>
+    <label class="chk"><input type="checkbox" id="d_crop" checked> Blatt automatisch zuschneiden (Ecken kannst du anpassen)</label>
+    <div class="capgrid"><label class="btn capbtn" for="d_file">Foto aufnehmen</label><label class="btn capbtn sec2" for="d_gal">Aus Galerie oder Dateien</label></div>
+    <input type="file" id="d_file" accept="image/*" capture="environment" class="hide">
+    <input type="file" id="d_gal" accept="image/*" class="hide" multiple>
   </div>
   <div class="dgrid" id="dlist"></div>
   <h2 style="margin-top:26px">Formulare deiner Wohngeldstelle</h2>
@@ -446,6 +463,19 @@ table td:last-child{text-align:right;white-space:nowrap}
 #ocr .addrow{justify-content:flex-end}
 #ocrText{font-size:12px;white-space:pre-wrap;max-height:160px;overflow:auto;background:var(--panel);padding:8px;border-radius:6px}
 </style>
+<div id="pickDlg" class="hide" role="dialog" aria-modal="true" aria-label="Dokument hinzufügen"><div>
+  <b>Dokument hinzufügen</b>
+  <button class="pri" id="pickCam" type="button">Foto aufnehmen</button>
+  <button class="sec" id="pickGal" type="button">Aus Galerie oder Dateien</button>
+  <button class="sec" id="pickNo" type="button">Abbrechen</button>
+</div></div>
+<div id="cropDlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="cropH"><div>
+  <b id="cropH">Blatt zuschneiden</b>
+  <p class="small mut" id="cropInfo" style="margin:0">Zieh die roten Punkte auf die Ecken des Blatts.</p>
+  <div id="cropWrap"><canvas id="cropCv"></canvas><i class="hd"></i><i class="hd"></i><i class="hd"></i><i class="hd"></i></div>
+  <div class="btns"><button class="sec" id="cropFull" type="button">Ganzes Bild</button><button class="pri" id="cropOk" type="button">Zuschneiden</button></div>
+  <button class="sec" id="cropNo" type="button">Verwerfen</button>
+</div></div>
 <div id="ocr" class="hide" role="dialog" aria-modal="true" aria-labelledby="ocrH"><div class="box">
   <div class="row"><img id="ocrImg" alt=""><div style="flex:1"><h3 id="ocrH">Dokument wird gelesen …</h3><div id="ocrStatus" class="small mut">Texterkennung auf dem Gerät</div><div class="bar" id="ocrBar"><i></i></div></div></div>
   <div id="ocrSum" class="hide">
@@ -524,8 +554,8 @@ const FREQ = {monat:'pro Monat', jahr:'pro Jahr', einmal:'einmalig'};
 const INC = {miete:'Mieteinnahmen (Überschuss)', minijob:'Minijob / Nebenjob', selbst:'Selbstständig (Gewinn)', rente:'Rente / Pension', alg:'Arbeitslosen- / Krankengeld', elterngeld:'Elterngeld (laufend)', unterhalt:'Unterhalt (für Erwachsene)', kapital:'Zinsen / Dividenden', weihnacht:'Weihnachts- / Urlaubsgeld', einmal:'Einmalige Einnahme (Abfindung, Nachzahlung …)', geschenk:'Geld von Verwandten außerhalb des Haushalts', sonst:'Sonstige Einnahme'};
 const ERW = ['minijob','selbst'];
 const BETR = {keine:'Zu Hause', krippe:'Krippe / Tagespflege', kita:'Kindergarten', hort:'Schule + Hort', schule:'Schule', ausbildung:'Ausbildung / Studium'};
-const DOCT = {ausweis:'Personalausweis / Pass', geburt:'Geburtsurkunde', gehalt:'Gehaltsnachweis', miete:'Mietvertrag / Mietbescheinigung', nk:'Nebenkostenabrechnung', konto:'Kontoauszug', bescheid:'Bescheid (Kindergeld, Wohngeld …)', schule:'Schulbescheinigung', betreuung:'Betreuungsvertrag Kita / Hort', essen:'Essensvertrag / -rechnung', elternbrief:'Elternbrief / Rechnung Ausflug', unterhalt:'Unterhaltsnachweis / Urteil', steuer:'Steuerbescheid', arbeitgeber:'Arbeitgeberbescheinigung', verein:'Vereins- / Musikschulbeitrag', kredit:'Darlehen / Kreditauszug', arzt:'Ärztliche Bescheinigung (Entbindungstermin)', kaufvertrag:'Kaufvertrag (Notar)', grundbuch:'Grundbuchauszug', darlehensvertrag:'Darlehensvertrag', fremdmittel:'Fremdmittelbescheinigung der Bank', grundsteuer:'Grundsteuerbescheid', wohnflaeche:'Nachweis der Wohnfläche', rente:'Rentenbescheid', schwerbeh:'Schwerbehindertenausweis / Pflegegradbescheid', aufenthalt:'Aufenthaltstitel', mietzahlung:'Mietzahlungsnachweise (letzte 3 Monate)', kabel:'Kabelvertrag / -rechnung', verdienst:'Verdienstbescheinigung (vom Arbeitgeber)', kindergeld:'Kindergeldnachweis (Bescheid oder Kontoauszug)', vaterschaft:'Betreuungserklärung / Vaterschaftsanerkennung', ausbildung:'Ausbildungsvertrag / Schul- oder Immatrikulationsbescheinigung', bafoeg:'BAföG-, BAB- oder Stipendiumsbescheid', vollmacht:'Vollmacht / Betreuerausweis', heimvertrag:'Heimvertrag und aktuelle Heimrechnung', meldung:'Meldebestätigung', gewerbe:'Gewerbeanmeldung', euer:'Gewinnermittlung (EÜR / GuV) und Ergänzungsblatt', vermoegen:'Vermögensnachweise (Sparbuch, Depot, Bausparvertrag)', versicherung:'Nachweis Kranken-, Renten-, Pflegeversicherungsbeiträge', pflegekind:'Bescheid des Jugendamts (Pflegekind)', sonst:'Sonstiges'};
-const DOCSRC = {ausweis:'Bürgeramt deiner Stadt oder Gemeinde', geburt:'Standesamt des Geburtsorts – nach der Geburt gibt es Ausfertigungen für Kindergeld und Elterngeld', gehalt:'Arbeitgeber bzw. Lohnbüro (monatliche Entgeltabrechnung)', miete:'Vermieter – die Mietbescheinigung ist ein Formular des Amts, das der Vermieter ausfüllt', nk:'Vermieter oder Hausverwaltung (jährliche Abrechnung)', konto:'Bank bzw. Online-Banking, meist die letzten 1–3 Monate', bescheid:'Kommt per Post von Familienkasse, Wohngeldstelle oder Jobcenter', schule:'Schulsekretariat', betreuung:'Kita- oder Hortleitung bzw. Träger', essen:'Essensanbieter oder Schule', elternbrief:'Lehrkraft, Erzieher bzw. Schule oder Kita', unterhalt:'Familiengericht (Beschluss), Jugendamt (Beistandschaft) oder Kontoauszüge mit den Zahlungen', steuer:'Finanzamt (ELSTER-Postfach)', arbeitgeber:'Personalabteilung – meist ein Formular des Amts', verein:'Verein oder Musikschule (Beitragsbescheinigung)', kredit:'Bank (Jahreskontoauszug des Darlehens)', arzt:'Frauenarzt oder Hebamme', kaufvertrag:'Notar bzw. deine Unterlagen vom Kauf', grundbuch:'Grundbuchamt beim Amtsgericht (gegen Gebühr) oder über den Notar', darlehensvertrag:'Deine Bank (Kopie anfordern)', fremdmittel:'Deine Bank – ein Formular der Wohngeldstelle, das die Bank ausfüllt', grundsteuer:'Stadt bzw. Gemeinde (Steueramt), kommt jährlich per Post', wohnflaeche:'Bauunterlagen, Kaufvertrag oder Exposé, sonst selbst berechnen', rente:'Deutsche Rentenversicherung', schwerbeh:'Versorgungsamt bzw. Pflegekasse', aufenthalt:'Ausländerbehörde', mietzahlung:'Kontoauszüge deiner Bank', kabel:'Kabelanbieter bzw. Vermieter', verdienst:'Formular aus der App ausfüllen lassen – vom Arbeitgeber', kindergeld:'Familienkasse (Bescheid) oder Kontoauszug', vaterschaft:'Jugendamt oder Standesamt; Betreuungserklärung formlos selbst', ausbildung:'Ausbildungsbetrieb, Schule oder Hochschule', bafoeg:'BAföG-Amt, Arbeitsagentur bzw. Stiftung', vollmacht:'Notar bzw. Betreuungsgericht', heimvertrag:'Heimverwaltung', meldung:'Bürgeramt', gewerbe:'Gewerbeamt der Gemeinde', euer:'Steuerberater bzw. eigene Buchhaltung', vermoegen:'Bank, Bausparkasse, Versicherung', versicherung:'Kontoauszug oder Bescheinigung der Kasse', pflegekind:'Jugendamt', sonst:''};
+const DOCT = {ausweis:'Personalausweis / Pass', geburt:'Geburtsurkunde', gehalt:'Gehaltsnachweis', miete:'Mietvertrag / Mietbescheinigung', nk:'Nebenkostenabrechnung', konto:'Kontoauszug', bescheid:'Bescheid (Kindergeld, Wohngeld …)', schule:'Schulbescheinigung', betreuung:'Betreuungsvertrag Kita / Hort', essen:'Essensvertrag / -rechnung', elternbrief:'Elternbrief / Rechnung Ausflug', unterhalt:'Unterhaltsnachweis / Urteil', steuer:'Steuerbescheid', arbeitgeber:'Arbeitgeberbescheinigung', verein:'Vereins- / Musikschulbeitrag', kredit:'Darlehen / Kreditauszug', arzt:'Ärztliche Bescheinigung (Entbindungstermin)', kaufvertrag:'Kaufvertrag (Notar)', grundbuch:'Grundbuchauszug', darlehensvertrag:'Darlehensvertrag', fremdmittel:'Fremdmittelbescheinigung der Bank', grundsteuer:'Grundsteuerbescheid', wohnflaeche:'Nachweis der Wohnfläche', rente:'Rentenbescheid', schwerbeh:'Schwerbehindertenausweis / Pflegegradbescheid', aufenthalt:'Aufenthaltstitel', mietzahlung:'Mietzahlungsnachweise (letzte 3 Monate)', kabel:'Kabelvertrag / -rechnung', verdienst:'Verdienstbescheinigung (vom Arbeitgeber)', kindergeld:'Kindergeldnachweis (Bescheid oder Kontoauszug)', vaterschaft:'Betreuungserklärung / Vaterschaftsanerkennung', ausbildung:'Ausbildungsvertrag / Schul- oder Immatrikulationsbescheinigung', bafoeg:'BAföG-, BAB- oder Stipendiumsbescheid', vollmacht:'Vollmacht / Betreuerausweis', heimvertrag:'Heimvertrag und aktuelle Heimrechnung', meldung:'Meldebestätigung', gewerbe:'Gewerbeanmeldung', euer:'Gewinnermittlung (EÜR / GuV) und Ergänzungsblatt', vermoegen:'Vermögensnachweise (Sparbuch, Depot, Bausparvertrag)', versicherung:'Nachweis Kranken-, Renten-, Pflegeversicherungsbeiträge', pflegekind:'Bescheid des Jugendamts (Pflegekind)', strom:'Stromrechnung / Abschlag', gas:'Gasrechnung / Abschlag', wasser:'Wasser / Abwasser (Wasserwerk, Zweckverband)', waerme:'Fernwärme / Heizöl / Pellets', muell:'Müll- / Abfallgebühren', telekom:'Internet / Telefon / Handy', rundfunk:'Rundfunkbeitrag', stadtwerke:'Stadtwerke-Rechnung (Strom, Gas, Wasser, Wärme)', sonst:'Sonstiges'};
+const DOCSRC = {ausweis:'Bürgeramt deiner Stadt oder Gemeinde', geburt:'Standesamt des Geburtsorts – nach der Geburt gibt es Ausfertigungen für Kindergeld und Elterngeld', gehalt:'Arbeitgeber bzw. Lohnbüro (monatliche Entgeltabrechnung)', miete:'Vermieter – die Mietbescheinigung ist ein Formular des Amts, das der Vermieter ausfüllt', nk:'Vermieter oder Hausverwaltung (jährliche Abrechnung)', konto:'Bank bzw. Online-Banking, meist die letzten 1–3 Monate', bescheid:'Kommt per Post von Familienkasse, Wohngeldstelle oder Jobcenter', schule:'Schulsekretariat', betreuung:'Kita- oder Hortleitung bzw. Träger', essen:'Essensanbieter oder Schule', elternbrief:'Lehrkraft, Erzieher bzw. Schule oder Kita', unterhalt:'Familiengericht (Beschluss), Jugendamt (Beistandschaft) oder Kontoauszüge mit den Zahlungen', steuer:'Finanzamt (ELSTER-Postfach)', arbeitgeber:'Personalabteilung – meist ein Formular des Amts', verein:'Verein oder Musikschule (Beitragsbescheinigung)', kredit:'Bank (Jahreskontoauszug des Darlehens)', arzt:'Frauenarzt oder Hebamme', kaufvertrag:'Notar bzw. deine Unterlagen vom Kauf', grundbuch:'Grundbuchamt beim Amtsgericht (gegen Gebühr) oder über den Notar', darlehensvertrag:'Deine Bank (Kopie anfordern)', fremdmittel:'Deine Bank – ein Formular der Wohngeldstelle, das die Bank ausfüllt', grundsteuer:'Stadt bzw. Gemeinde (Steueramt), kommt jährlich per Post', wohnflaeche:'Bauunterlagen, Kaufvertrag oder Exposé, sonst selbst berechnen', rente:'Deutsche Rentenversicherung', schwerbeh:'Versorgungsamt bzw. Pflegekasse', aufenthalt:'Ausländerbehörde', mietzahlung:'Kontoauszüge deiner Bank', kabel:'Kabelanbieter bzw. Vermieter', verdienst:'Formular aus der App ausfüllen lassen – vom Arbeitgeber', kindergeld:'Familienkasse (Bescheid) oder Kontoauszug', vaterschaft:'Jugendamt oder Standesamt; Betreuungserklärung formlos selbst', ausbildung:'Ausbildungsbetrieb, Schule oder Hochschule', bafoeg:'BAföG-Amt, Arbeitsagentur bzw. Stiftung', vollmacht:'Notar bzw. Betreuungsgericht', heimvertrag:'Heimverwaltung', meldung:'Bürgeramt', gewerbe:'Gewerbeamt der Gemeinde', euer:'Steuerberater bzw. eigene Buchhaltung', vermoegen:'Bank, Bausparkasse, Versicherung', versicherung:'Kontoauszug oder Bescheinigung der Kasse', pflegekind:'Jugendamt', strom:'Stromanbieter bzw. Stadtwerke (Jahresabrechnung, Abschlagsplan)', gas:'Gasanbieter bzw. Stadtwerke (Jahresabrechnung, Abschlagsplan)', wasser:'Wasserwerk, Zweckverband oder Stadtwerke; bei Mietern oft in der Nebenkostenabrechnung', waerme:'Fernwärmeversorger bzw. Rechnung des Brennstoffhändlers', muell:'Gebührenbescheid der Stadt bzw. des Abfallverbands; bei Mietern oft in der Nebenkostenabrechnung', telekom:'Telefon- bzw. Internetanbieter (Rechnung im Kundenportal)', rundfunk:'ARD ZDF Deutschlandradio Beitragsservice', stadtwerke:'Stadtwerke (Kundenportal oder Post)', sonst:''};
 
 /* ===================== Helfer ===================== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -633,7 +663,9 @@ function renderKreise(){ const land = S.h.land === 'Bayern' ? 'Bayern' : 'Sachse
   $('#h_kreis').innerHTML = ks.map(k => `<option value="${k[0]}">${esc(k[1])}</option>`).join('');
   if (!ks.some(k => k[0] === S.h.kreis)) S.h.kreis = ks[0][0]; $('#h_kreis').value = S.h.kreis; }
 $('#h_land').addEventListener('change', () => { S.h.land = $('#h_land').value; S.h.stelle = ''; S.h.stelleManual = false; renderKreise(); renderStelle(); autoStelle(); dirty(); updDone(); });
-function renderHaus(){ hFlagsInit(); renderKreise(); renderStelle(); $$('[data-h]').forEach(el => { const v = S.h[el.dataset.h]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? ''; }); eigToggle(); }
+function renderUtil(){ const u = S.h.util || {}; $('#utilGrid').innerHTML = Object.entries(UTIL).map(([k, t]) => `<div><label for="u_${k}">${esc(t)} (€/Monat)</label><input id="u_${k}" data-util="${k}" inputmode="decimal" value="${esc(u[k] || '')}"></div>`).join(''); if (Object.values(u).some(v => num(v) > 0)) $('#utilBox').open = true; }
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.util; if (!k) return; S.h.util = S.h.util || {}; S.h.util[k] = e.target.value; dirty(); });
+function renderHaus(){ hFlagsInit(); renderKreise(); renderStelle(); renderUtil(); $$('[data-h]').forEach(el => { const v = S.h[el.dataset.h]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? ''; }); eigToggle(); }
 const HXF = {xInc:null, xVerm:['vermImmo','vermWert','vermSonst'], xVerw:['verwaltung','erbbauzins'], xZusch:['zuschussVon','zuschussBetrag'], xGar:['garagen','stellplaetze'], xTeil:['gewerbFlaeche','untervermFlaeche','untervermEntgelt'], miteig:['me1Name','me1Anschrift','me2Name','me2Anschrift']};
 function hFlagsInit(){ const H = S.h; if (H.xInc === undefined) H.xInc = (S.inc || []).length > 0; for (const [k, fs] of Object.entries(HXF)) if (fs && H[k] === undefined) H[k] = fs.some(f => filled(H[f])); }
 function syncRev(){ $$('[data-rev]').forEach(el => { const t = document.getElementById(el.dataset.rev); if (t) t.classList.toggle('hide', !el.checked); }); }
@@ -920,10 +952,11 @@ function compute(){
   const eig = !!H.eigentum;
   const loans = S.loans || [];
   const kapDienst = loans.reduce((s, l) => s + num(l.rate), 0), zinsen = loans.reduce((s, l) => s + num(l.zins), 0);
-  const W = eig ? zinsen + num(H.nk) + num(H.heiz) + num(H.grundsteuer) : num(H.kalt) + num(H.nk) + num(H.heiz);
+  const Wdir = utilSum(UTIL_NK) + utilSum(UTIL_HZ);
+  const W = (eig ? zinsen + num(H.nk) + num(H.heiz) + num(H.grundsteuer) : num(H.kalt) + num(H.nk) + num(H.heiz)) + Wdir;
   const fl = num(H.flaeche);
   const bewirt = fl ? fl * 36 / 12 : num(H.nk);
-  const Wwg = eig ? kapDienst + bewirt + num(H.grundsteuer) + num(H.verwaltung) + num(H.erbbauzins) - num(H.zuschussBetrag) : W;
+  const Wwg = eig ? kapDienst + bewirt + num(H.grundsteuer) + num(H.verwaltung) + num(H.erbbauzins) - num(H.zuschussBetrag) : W - Wdir;
   const incSum = (pid, erw) => (S.inc || []).filter(x => x.pid === pid && (erw === undefined || ERW.includes(x.type) === erw)).reduce((s, x) => s + monthly(x), 0);
   const grossOf = p => num(p.brutto) + incSum(p.id, true);
   const netOf = p => num(p.netto) + incSum(p.id);
@@ -1772,7 +1805,7 @@ $('#wdetail').addEventListener('change', e => onStatus(e, () => { const open = $
 $('#wdetail').addEventListener('click', e => {
   const fb = e.target.closest('[data-fill]'); if (fb) { startFill(fb.dataset.fill); return; }
   const sn = e.target.closest('[data-snap]');
-  if (sn) { PENDING = {type: sn.dataset.snap, back: e.target.closest('details').dataset.wid}; show('dokumente'); $('#d_file').click(); return; }
+  if (sn) { PENDING = {type: sn.dataset.snap, back: e.target.closest('details').dataset.wid}; show('dokumente'); $('#pickDlg').classList.remove('hide'); return; }
   const pb = e.target.closest('[data-wpdf]');
   if (pb) { const c = CAT[pb.dataset.key], r = S.persons.length ? compute().R.find(x => x.id === pb.dataset.wpdf) : null; makePDF(r || {title: c.t, docs: c.docs, stelle: c.stelle(), link: c.link}); }
 });
@@ -1783,9 +1816,98 @@ $('#o_type').innerHTML = Object.entries(DOCT).map(([k, v]) => `<option value="${
 $('#o_cat').innerHTML = Object.entries(CATS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
 function fillDocPersons(){ $('#o_pid').innerHTML = '<option value="">Haushalt</option>' + S.persons.map(p => `<option value="${p.id}">${esc(p.name || ROLE[p.role])}</option>`).join(''); }
 function loadImg(file){ return new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { res(i); URL.revokeObjectURL(u); }; i.onerror = () => { rej(new Error('Bild nicht lesbar')); URL.revokeObjectURL(u); }; i.src = u; }); }
-function toJpeg(img, max, scan, q){ const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+function toJpeg(img, max, scan, q){ const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height; const s = Math.min(1, max / Math.max(W0, H0)); const c = document.createElement('canvas'); c.width = Math.round(W0 * s); c.height = Math.round(H0 * s); const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
   if (scan) { const d = x.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) { let g = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; g = Math.max(0, Math.min(255, (g - 128) * 1.45 + 150)); a[i] = a[i + 1] = a[i + 2] = g; } x.putImageData(d, 0, 0); }
   return new Promise(r => c.toBlob(b => r({blob: b, w: c.width, h: c.height}), 'image/jpeg', q)); }
+
+/* ---------- Blatt erkennen und gerade ziehen (alles lokal) ---------- */
+// Sucht das Blatt als größte helle Fläche und gibt die 4 Ecken (oben links, oben rechts, unten rechts, unten links) in Bildkoordinaten zurück
+function findSheet(img){
+  const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height, k = 360 / Math.max(W0, H0), w = Math.max(8, Math.round(W0 * k)), h = Math.max(8, Math.round(H0 * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  // leicht weichzeichnen (3x3)
+  const b = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let xx = 1; xx < w - 1; xx++) { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += g[(y + dy) * w + xx + dx]; b[y * w + xx] = s / 9; }
+  // Otsu-Schwelle
+  const hist = new Array(256).fill(0); for (let y = 1; y < h - 1; y++) for (let xx = 1; xx < w - 1; xx++) hist[Math.min(255, b[y * w + xx] | 0)]++;
+  const tot = (w - 2) * (h - 2); let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sB = 0, wB = 0, best = 0, th = 128; for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; th = i; } }
+  // größte zusammenhängende helle Fläche
+  const lab = new Int32Array(w * h), st = []; let bestN = 0, bestL = 0, L = 0;
+  for (let y = 1; y < h - 1; y++) for (let xx = 1; xx < w - 1; xx++) { const i = y * w + xx; if (lab[i] || b[i] <= th) continue; L++; let n = 0; st.push(i); lab[i] = L;
+    while (st.length) { const j = st.pop(); n++; const jy = (j / w) | 0, jx = j - jy * w; for (const o of [j - 1, j + 1, j - w, j + w]) { const oy = (o / w) | 0, ox = o - oy * w; if (oy < 1 || oy >= h - 1 || ox < 1 || ox >= w - 1 || lab[o] || b[o] <= th) continue; lab[o] = L; st.push(o); } }
+    if (n > bestN) { bestN = n; bestL = L; } }
+  if (!bestL || bestN < tot * 0.12) return null;
+  // Randpunkte der Fläche -> konvexe Hülle
+  const pts = []; for (let y = 1; y < h - 1; y++) { let l = -1, r = -1; for (let xx = 1; xx < w - 1; xx++) if (lab[y * w + xx] === bestL) { if (l < 0) l = xx; r = xx; } if (l >= 0) { pts.push([l, y], [r, y]); } }
+  const hull = convexHull(pts); if (hull.length < 4) return null;
+  const hs = hull.length > 40 ? hull.filter((_, i) => i % Math.ceil(hull.length / 40) === 0) : hull;
+  // Viereck mit größter Fläche aus den Hüllpunkten
+  const area = q => Math.abs(q.reduce((s, p, i) => { const n2 = q[(i + 1) % 4]; return s + p[0] * n2[1] - n2[0] * p[1]; }, 0)) / 2;
+  let bq = null, ba = 0, n = hs.length;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let m = j + 1; m < n; m++) for (let l = m + 1; l < n; l++) { const q = [hs[i], hs[j], hs[m], hs[l]], a = area(q); if (a > ba) { ba = a; bq = q; } }
+  if (!bq || ba < tot * 0.12) return null;
+  return orderCorners(bq.map(p => [p[0] / k, p[1] / k]));
+}
+function convexHull(P){ const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1)); }
+function orderCorners(q){ const s = q.map(p => p[0] + p[1]), d = q.map(p => p[0] - p[1]); const tl = q[s.indexOf(Math.min(...s))], br = q[s.indexOf(Math.max(...s))], tr = q[d.indexOf(Math.max(...d))], bl = q[d.indexOf(Math.min(...d))];
+  return new Set([tl, tr, br, bl]).size === 4 ? [tl, tr, br, bl] : q; }
+// Projektive Entzerrung: Viereck -> Rechteck (bei fast A4-Format genau A4)
+function warpSheet(img, q){
+  const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height, ks = Math.min(1, 2600 / Math.max(W0, H0));
+  const sc = document.createElement('canvas'); sc.width = Math.round(W0 * ks); sc.height = Math.round(H0 * ks); const sx = sc.getContext('2d', {willReadFrequently: true}); sx.drawImage(img, 0, 0, sc.width, sc.height);
+  const Q = q.map(p => [p[0] * ks, p[1] * ks]), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let ow = Math.max(dist(Q[0], Q[1]), dist(Q[3], Q[2])), oh = Math.max(dist(Q[0], Q[3]), dist(Q[1], Q[2]));
+  const r = oh / ow; if (Math.abs(r - 1.4142) < 0.14) oh = ow * 1.4142; else if (Math.abs(1 / r - 1.4142) < 0.14) ow = oh * 1.4142;
+  const lim = Math.min(1, 2000 / Math.max(ow, oh)); ow = Math.round(ow * lim); oh = Math.round(oh * lim);
+  const Hm = homography([[0, 0], [ow, 0], [ow, oh], [0, oh]], Q);
+  const src = sx.getImageData(0, 0, sc.width, sc.height), sd = src.data, SW = sc.width, SH = sc.height;
+  const oc = document.createElement('canvas'); oc.width = ow; oc.height = oh; const ox = oc.getContext('2d'); const out = ox.createImageData(ow, oh), od = out.data;
+  for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+    const z = Hm[6] * x + Hm[7] * y + 1, u = (Hm[0] * x + Hm[1] * y + Hm[2]) / z, v = (Hm[3] * x + Hm[4] * y + Hm[5]) / z;
+    const x0 = Math.floor(u), y0 = Math.floor(v), o = (y * ow + x) * 4;
+    if (x0 < 0 || y0 < 0 || x0 >= SW - 1 || y0 >= SH - 1) { od[o] = od[o + 1] = od[o + 2] = 255; od[o + 3] = 255; continue; }
+    const fx = u - x0, fy = v - y0, i00 = (y0 * SW + x0) * 4, i10 = i00 + 4, i01 = i00 + SW * 4, i11 = i01 + 4;
+    for (let ch = 0; ch < 3; ch++) od[o + ch] = (sd[i00 + ch] * (1 - fx) + sd[i10 + ch] * fx) * (1 - fy) + (sd[i01 + ch] * (1 - fx) + sd[i11 + ch] * fx) * fy;
+    od[o + 3] = 255;
+  }
+  ox.putImageData(out, 0, 0); return oc;
+}
+// Homographie, die Punkte A (Ziel) auf B (Quelle) abbildet
+function homography(A, B){ const M = [], V = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = A[i], [u, v] = B[i]; M.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); V.push(u); M.push([0, 0, 0, x, y, 1, -v * x, -v * y]); V.push(v); }
+  for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; [V[c], V[p]] = [V[p], V[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 8; k++) M[r][k] -= f * M[c][k]; V[r] -= f * V[c]; } }
+  return V.map((v, i) => v / M[i][i]); }
+// Dialog: Ecken prüfen und anpassen
+function cropDialog(img, q){
+  return new Promise(res => {
+    const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height, cv = $('#cropCv'), wrap = $('#cropWrap'), hds = [...wrap.querySelectorAll('.hd')];
+    const maxW = Math.min(536, window.innerWidth - 48), maxH = window.innerHeight * 0.62, k = Math.min(maxW / W0, maxH / H0);
+    cv.width = Math.round(W0 * k); cv.height = Math.round(H0 * k); const x = cv.getContext('2d');
+    const P = (q || [[W0 * 0.04, H0 * 0.04], [W0 * 0.96, H0 * 0.04], [W0 * 0.96, H0 * 0.96], [W0 * 0.04, H0 * 0.96]]).map(p => [p[0] * k, p[1] * k]);
+    $('#cropInfo').textContent = q ? 'Das Blatt wurde erkannt. Passt es? Sonst zieh die roten Punkte auf die Ecken.' : 'Kein Blatt erkannt. Zieh die roten Punkte auf die Ecken – oder nimm das ganze Bild.';
+    const draw = () => { x.drawImage(img, 0, 0, cv.width, cv.height); x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.rect(0, 0, cv.width, cv.height); x.moveTo(P[0][0], P[0][1]); for (let i = 3; i >= 0; i--) x.lineTo(P[i][0], P[i][1]); x.closePath(); x.fill('evenodd');
+      x.strokeStyle = '#e3120b'; x.lineWidth = 2.5; x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.stroke();
+      hds.forEach((h, i) => { h.style.left = P[i][0] + 'px'; h.style.top = P[i][1] + 'px'; }); };
+    let act = -1;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(cv.width, (e.clientX - r.left) * cv.width / r.width)), Math.max(0, Math.min(cv.height, (e.clientY - r.top) * cv.height / r.height))]; };
+    const down = e => { const p = pos(e); let bd = 1e9; P.forEach((c, i) => { const dd = Math.hypot(c[0] - p[0], c[1] - p[1]); if (dd < bd) { bd = dd; act = i; } }); if (bd > 60) act = -1; else { wrap.setPointerCapture(e.pointerId); e.preventDefault(); } };
+    const move = e => { if (act < 0) return; P[act] = pos(e); draw(); e.preventDefault(); };
+    const up = () => { act = -1; };
+    wrap.onpointerdown = down; wrap.onpointermove = move; wrap.onpointerup = wrap.onpointercancel = up;
+    const done = v => { $('#cropDlg').classList.add('hide'); wrap.onpointerdown = wrap.onpointermove = wrap.onpointerup = null; res(v); };
+    $('#cropOk').onclick = () => done({mode: 'crop', q: P.map(p => [p[0] / k, p[1] / k])});
+    $('#cropFull').onclick = () => done({mode: 'full'});
+    $('#cropNo').onclick = () => done(null);
+    $('#cropDlg').classList.remove('hide'); draw();
+  });
+}
 /* ---------- Texterkennung (lokal, tesseract.js) ---------- */
 const fmtEur = n => n.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Datei nicht ladbar: ' + src)); document.head.appendChild(s); }); }
@@ -1828,12 +1950,24 @@ const KW = {
   kaufvertrag:['kaufvertrag','urkundenrolle','notar','auflassung'],
   wohnflaeche:['wohnflächenberechnung','wohnfläche','nutzfläche'],
   rente:['rentenbescheid','rentenversicherung','rentenanpassung'],
-  schwerbeh:['schwerbehindert','grad der behinderung','pflegegrad','pflegekasse']
+  schwerbeh:['schwerbehindert','grad der behinderung','pflegegrad','pflegekasse'],
+  strom:['stromrechnung','stromabrechnung','stromlieferung','stromzähler','stromverbrauch','strompreis','kilowattstunde','kwh','strom'],
+  gas:['erdgas','gasrechnung','gasabrechnung','gaslieferung','gaszähler','gasverbrauch','brennwert','zustandszahl'],
+  wasser:['trinkwasser','wasserversorgung','wasserzähler','abwasser','schmutzwasser','niederschlagswasser','wasserwerk','zweckverband','wasserverbrauch','frischwasser'],
+  waerme:['fernwärme','wärmelieferung','wärmemenge','heizöl','holzpellets','pellets','wärmeversorgung'],
+  muell:['abfallgebühr','abfallgebühren','müllgebühr','müllgebühren','restmüll','abfallwirtschaft','biotonne','abfallentsorgung'],
+  telekom:['telekom','vodafone','telefonica','1&1','mobilfunk','festnetz','glasfaser','dsl','internet','handy'],
+  rundfunk:['rundfunkbeitrag','beitragsservice','beitragsnummer','deutschlandradio'],
+  stadtwerke:['stadtwerke','energieversorgung','versorgungsbetriebe','energieversorger']
 };
-const PRI = {grundsteuer:['jahresbetrag','grundsteuer','vierteljährlich'], gehalt:['auszahlung','überweisung','netto'], betreuung:['elternbeitrag','monatlich','beitrag','gebühr'], essen:['monat','gesamt','summe'], miete:['kaltmiete','grundmiete','nettokalt','miete'], kredit:['rate','zins'], nk:['nachzahlung','guthaben']};
+const PRI = {grundsteuer:['jahresbetrag','grundsteuer','vierteljährlich'], gehalt:['auszahlung','überweisung','netto'], betreuung:['elternbeitrag','monatlich','beitrag','gebühr'], essen:['monat','gesamt','summe'], miete:['kaltmiete','grundmiete','nettokalt','miete'], kredit:['rate','zins'], nk:['nachzahlung','guthaben'], strom:['abschlag','abschlagsbetrag','neuer abschlag'], gas:['abschlag','abschlagsbetrag','neuer abschlag'], wasser:['abschlag','vorauszahlung','gebühr'], waerme:['abschlag','vorauszahlung'], muell:['jahresgebühr','gebühr','gesamt'], telekom:['monatlich','gesamtbetrag'], rundfunk:['beitrag','quartal'], stadtwerke:['abschlag','abschlagsbetrag']};
 const PRI_ALL = ['gesamtbetrag','endbetrag','rechnungsbetrag','zu zahlen','zahlbetrag','gesamt','summe','betrag'];
-const FDEF = {grundsteuer:'jahr', betreuung:'monat', essen:'monat', gehalt:'monat', miete:'monat', verein:'monat', kredit:'monat'};
-const APPLY = {betreuung:'cat', essen:'cat', elternbrief:'cat', verein:'cat', gehalt:'netto', miete:'kalt', grundsteuer:'gst'};
+const FDEF = {grundsteuer:'jahr', betreuung:'monat', essen:'monat', gehalt:'monat', miete:'monat', verein:'monat', kredit:'monat', strom:'monat', gas:'monat', wasser:'monat', waerme:'monat', muell:'jahr', telekom:'monat', rundfunk:'monat', stadtwerke:'monat'};
+const APPLY = {betreuung:'cat', essen:'cat', elternbrief:'cat', verein:'cat', gehalt:'netto', miete:'kalt', grundsteuer:'gst', strom:'util', gas:'util', wasser:'util', waerme:'util', muell:'util', telekom:'util', rundfunk:'util', stadtwerke:'util'};
+// Direkt an Versorger gezahlte Kosten (S.h.util, Euro pro Monat)
+const UTIL = {wasser:'Wasser / Abwasser', muell:'Müll / Abfall', gas:'Gas (Heizung, Warmwasser)', waerme:'Fernwärme / Heizöl / Pellets', strom:'Strom', telekom:'Internet / Telefon', rundfunk:'Rundfunkbeitrag'};
+const UTIL_NK = ['wasser','muell'], UTIL_HZ = ['gas','waerme'];
+const utilSum = keys => keys.reduce((s, k) => s + num((S.h.util || {})[k]), 0);
 function hasKw(t, k){ return k.length < 6 ? new RegExp('(^|[^a-zäöüß])' + k.replace('.', '\\.') + '([^a-zäöüß]|$)').test(t) : t.includes(k); }
 function analyze(text){
   const t = text.toLowerCase();
@@ -1861,12 +1995,12 @@ function analyze(text){
   let pid = (cands.find(p => childTypes.includes(type) ? p.role === 'kind' : p.role !== 'kind') || cands[0] || {}).id || '';
   if (!pid && type === 'betreuung') { const ks = S.persons.filter(p => p.role === 'kind' && (sub === 'hort' ? p.betr === 'hort' : ['kita','krippe'].includes(p.betr))); if (ks.length === 1) pid = ks[0].id; }
   if (!pid && type === 'gehalt') { const ps = S.persons.filter(p => p.role === 'eltern'); if (ps.length === 1) pid = ps[0].id; }
-  const DESC = {grundsteuer:'Grundsteuer', betreuung: sub === 'hort' ? 'Hortgebühren' : sub === 'tagespflege' ? 'Tagespflege-Gebühren' : 'Kindergartengebühren', essen:'Essensgeld', elternbrief: sub === 'klassenfahrt' ? 'Klassenfahrt' : 'Ausflug', gehalt:'Gehaltsabrechnung', miete:'Miete', nk:'Nebenkostenabrechnung', verein:'Vereinsbeitrag', kredit:'Hauskredit'};
+  const DESC = {strom:'Strom', gas:'Gas', wasser:'Wasser / Abwasser', waerme:'Heizung (Fernwärme, Öl, Pellets)', muell:'Müllgebühren', telekom:'Internet / Telefon', rundfunk:'Rundfunkbeitrag', stadtwerke:'Stadtwerke', grundsteuer:'Grundsteuer', betreuung: sub === 'hort' ? 'Hortgebühren' : sub === 'tagespflege' ? 'Tagespflege-Gebühren' : 'Kindergartengebühren', essen:'Essensgeld', elternbrief: sub === 'klassenfahrt' ? 'Klassenfahrt' : 'Ausflug', gehalt:'Gehaltsabrechnung', miete:'Miete', nk:'Nebenkostenabrechnung', verein:'Vereinsbeitrag', kredit:'Hauskredit'};
   const cat = type === 'betreuung' ? (sub === 'tagespflege' ? 'tagespflege' : sub) : type === 'elternbrief' ? sub : type === 'essen' ? 'essen' : type === 'verein' ? 'verein' : 'sonst';
   return {type, pid, amt, freq, desc: DESC[type] || '', cat, found: bs > 0};
 }
 function pName(id){ const p = S.persons.find(x => x.id === id); return p ? (p.name || ROLE[p.role]) : ''; }
-function applyLabel(type, pid){ const a = APPLY[type]; if (a === 'cat') return 'Als Ausgabe unter „Geld“ eintragen'; if (a === 'netto') return pid ? 'Als Nettolohn von ' + pName(pid) + ' übernehmen' : 'Als Nettolohn übernehmen (Person wählen)'; if (a === 'kalt') return 'Als Kaltmiete im Haushalt übernehmen'; if (a === 'gst') return 'Als Grundsteuer beim Eigenheim übernehmen'; return ''; }
+function applyLabel(type, pid){ const a = APPLY[type]; if (a === 'cat') return 'Als Ausgabe unter „Geld“ eintragen'; if (a === 'netto') return pid ? 'Als Nettolohn von ' + pName(pid) + ' übernehmen' : 'Als Nettolohn übernehmen (Person wählen)'; if (a === 'kalt') return 'Als Kaltmiete im Haushalt übernehmen'; if (a === 'gst') return 'Als Grundsteuer beim Eigenheim übernehmen'; if (a === 'util') return 'Unter „Direkt an Versorger gezahlt“ eintragen'; return ''; }
 function fillOcrForm(g){ $('#o_type').value = g.type; fillDocPersons(); $('#o_pid').value = g.pid; $('#o_desc').value = g.desc; $('#o_amt').value = g.amt ? g.amt.toLocaleString('de-DE', {minimumFractionDigits: 2}) : ''; $('#o_freq').value = g.freq; $('#o_cat').value = g.cat in CATS ? g.cat : 'sonst'; syncApply(); }
 function syncApply(){ const t = $('#o_type').value, a = APPLY[t]; $('#o_applyBox').classList.toggle('hide', !a); $('#o_catBox').classList.toggle('hide', a !== 'cat'); $('#o_applyL').textContent = applyLabel(t, $('#o_pid').value); }
 ['change','input'].forEach(ev => { $('#o_type').addEventListener(ev, syncApply); $('#o_pid').addEventListener(ev, syncApply); });
@@ -1902,13 +2036,20 @@ function applyDoc(v){
   if (t === 'netto') { const p = S.persons.find(x => x.id === v.pid); if (!p) return ''; p.netto = String(v.freq === 'jahr' ? a / 12 : a).replace('.', ','); return 'Nettolohn übernommen'; }
   if (t === 'kalt') { S.h.kalt = String(v.freq === 'jahr' ? a / 12 : a).replace('.', ','); return 'Kaltmiete übernommen'; }
   if (t === 'gst') { S.h.grundsteuer = (v.freq === 'jahr' ? a / 12 : a).toFixed(2).replace('.', ','); return 'Grundsteuer übernommen'; }
+  if (t === 'util') { const k = v.type === 'stadtwerke' ? 'strom' : v.type, m = v.freq === 'jahr' ? a / 12 : v.freq === 'einmal' ? 0 : a; if (!m) return ''; S.h.util = S.h.util || {}; S.h.util[k] = m.toFixed(2).replace('.', ','); return (UTIL[k] || 'Kosten') + ' übernommen'; }
   return '';
 }
-$('#d_file').addEventListener('change', async e => {
+async function addDocs(e){
   const files = [...e.target.files]; e.target.value = ''; if (!files.length || !KEY) { PENDING = null; return; }
   for (const f of files) {
-    let full, th, thumbU;
-    try { const img = await loadImg(f), scan = $('#d_scan').checked; full = await toJpeg(img, 2000, scan, 0.85); th = await toJpeg(img, 320, scan, 0.7); thumbU = URL.createObjectURL(th.blob); }
+    let full, th, thumbU, src;
+    try { src = await loadImg(f); } catch (x) { toast('Ein Bild konnte nicht gelesen werden'); continue; }
+    if ($('#d_crop').checked) {
+      let q = null; try { q = findSheet(src); } catch (x) {}
+      const cr = await cropDialog(src, q); if (!cr) { toast('Foto verworfen'); continue; }
+      if (cr.mode === 'crop') { try { toast('Blatt wird gerade gezogen …'); await new Promise(r => setTimeout(r, 30)); src = warpSheet(src, cr.q); } catch (x) { toast('Zuschneiden nicht möglich – das ganze Bild wird verwendet'); } }
+    }
+    try { const scan = $('#d_scan').checked; full = await toJpeg(src, 2000, scan, 0.85); th = await toJpeg(src, 320, scan, 0.7); thumbU = URL.createObjectURL(th.blob); }
     catch (x) { toast('Ein Bild konnte nicht gelesen werden'); continue; }
     const dlg = ocrDialog(thumbU);
     const empty = {type:'sonst', pid:'', amt:0, freq:'einmal', desc:'', cat:'sonst', found:false};
@@ -1926,11 +2067,16 @@ $('#d_file').addEventListener('change', async e => {
       await store.put('th:' + id, await seal(new Uint8Array(await th.blob.arrayBuffer())));
       S.docs.push({id, type: v.type, pid: v.pid, desc: v.desc, amt: v.amt, freq: v.freq, date: new Date().toLocaleDateString('de-DE'), w: full.w, h: full.h});
       const msg = applyDoc(v);
+      if (msg) { try { renderHaus(); renderPersons(); renderExp(); } catch (x) {} }
       await saveNow(); renderDocs(); toast('Gespeichert' + (msg ? ' · ' + msg : ''));
     } catch (x) { toast('Speichern fehlgeschlagen'); }
   }
   if (PENDING) { const back = PENDING.back; PENDING = null; show('start'); const d = $(`#wdetail details[data-wid="${back}"]`); if (d) { d.open = true; d.scrollIntoView({block:'start'}); } }
-});
+}
+$('#d_file').addEventListener('change', addDocs); $('#d_gal').addEventListener('change', addDocs);
+$('#pickCam').onclick = () => { $('#pickDlg').classList.add('hide'); $('#d_file').click(); };
+$('#pickGal').onclick = () => { $('#pickDlg').classList.add('hide'); $('#d_gal').click(); };
+$('#pickNo').onclick = () => { $('#pickDlg').classList.add('hide'); PENDING = null; };
 async function thumbUrl(id){ if (THUMB[id]) return THUMB[id]; const rec = await store.get('th:' + id); if (!rec) return ''; return THUMB[id] = URL.createObjectURL(new Blob([await open_(rec)], {type:'image/jpeg'})); }
 function renderDocs(){
   fillDocPersons();

@@ -33,6 +33,8 @@ Nach jeder Änderung: `node --check` auf das Skript, `python3 tools/make_sw.py`,
 
 ## Veröffentlichungswege
 
+**Seit 12.12.2026 nur noch GitHub pflegen** (Wunsch des Projektinhabers). Artefakt und Offline-Datei werden nicht mehr aktualisiert.
+
 1. **GitHub Pages** (dieses Repo, öffentlich): `https://crazzy-creator.github.io/Zuschussrechner/` – mit Offline-Start.
 2. **claude.ai-Artefakt** `HXRkJHrRPFg7UcTxNDMKQT` (Titel „Zuschussrechner“): läuft in einem Sandbox-Frame,
    dort sind Service Worker und `<a download>` gesperrt; Speichern über `claude.use('downloads')`.

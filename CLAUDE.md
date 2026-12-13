@@ -62,6 +62,11 @@ Der Text im Datenschutz-Fenster (`#privHost`) passt sich dem Ort an.
   Papier; reicht das Papier an zwei gegenüberliegende Ränder, wird nicht zugeschnitten). Scan-Modus gleicht Schatten aus
   (Teilen durch die örtliche Papierhelligkeit). Dann Texterkennung → Schlüsselwörter
   (`KW`) → Vorschlag (Art, Person, Betrag, Rhythmus) mit Bestätigung „Ja, stimmt“ / „Nein, anpassen“.
+  Dokumentarten (`DOCT`) im Dialog alphabetisch (`DOCT_SORTED`, „Sonstiges“ am Ende) mit Suchfeld `#o_typeQ` (`renderTypeOpts`,
+  sucht in Bezeichnung und `KW`). Bildungspaket-Arten: essen, elternbrief (Ausflug/Klassenfahrt), verein (Teilhabe), fahrkarte,
+  schulbedarf, lernfoerderung; `TYPE_CAT` ordnet sie der Ausgabenart zu (befoerderung, schulbedarf, nachhilfe …).
+  BuT-Anträge kreuzen nach den Ausgaben an: Mittagessen, Beförderung, Teilhabe (nur unter 18), Ausflug; Schulbedarf automatisch bei
+  Schulkindern. `butDocs()` passt die Unterlagenliste an die eingetragenen Ausgaben an.
 - **Versorger (`S.h.util`, €/Monat):** Wasser, Müll, Gas, Fernwärme/Öl, Strom, Internet/Telefon, Rundfunk.
   Wasser, Müll und Heizung zählen bei Grundsicherungsgeld/KiZ zu den Wohnkosten (`Wdir`), nicht beim Wohngeld;
   Strom/Telefon/Rundfunk erhöhen keine Leistung. Scanner-Typen strom, gas, wasser (inkl. Fäkalien-/Abwasserentsorgung),

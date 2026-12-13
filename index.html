@@ -425,6 +425,7 @@ small.src{display:block;font-size:12px;color:var(--mut);margin-top:3px;min-heigh
 <style>
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
+#updDlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:grid;place-items:center;padding:16px}#updDlg.hide{display:none}#updDlg>div{background:var(--card);border-radius:14px;padding:20px;max-width:420px;width:100%}#updDlg h2{margin-top:0;font-size:20px}
 #privDlg,#newsDlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:grid;place-items:center;padding:16px;overflow-y:auto}
 #privDlg>div,#newsDlg>div{background:var(--card);border-radius:14px;padding:20px;max-width:480px;width:100%}
 #newsDlg.hide{display:none}#newsDlg h2{margin-top:0;font-size:20px}#newsDlg h3{font-size:15px;margin:14px 0 4px}#newsDlg ul{margin:0;padding-left:20px}#newsDlg li{margin:5px 0}
@@ -477,6 +478,12 @@ table td:last-child{text-align:right;white-space:nowrap}
   </ul>
   <p class="small mut" id="privHost">Flugmodus: Ist die App einmal geöffnet und entsperrt, läuft sie danach auch ohne Internet weiter. Die App liegt auf claude.ai (Anthropic). Beim Öffnen sieht der Server nur, dass die Seite abgerufen wurde – nicht, was du einträgst. Ganz ohne Server geht es mit der Offline-Datei.</p>
   <button class="pri" id="privOk" type="button" style="width:100%;margin-top:12px">Verstanden</button>
+</div></div>
+<div id="updDlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="updH"><div>
+  <h2 id="updH">Neue Version verfügbar</h2>
+  <p>Die App wurde verbessert. Jetzt aktualisieren?</p>
+  <p class="small mut">Deine Daten bleiben erhalten. Nach dem Aktualisieren startet die App neu und du gibst dein Passwort noch einmal ein. Danach siehst du, was neu ist.</p>
+  <div class="addrow" style="justify-content:flex-end"><button class="sec" id="updLater" type="button">Später</button><button class="pri" id="updGo" type="button">Aktualisieren</button></div>
 </div></div>
 <div id="newsDlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="newsH"><div>
   <h2 id="newsH">Was ist neu?</h2>
@@ -676,7 +683,24 @@ async function initLock(){
 // Hinweis je nach Ort, an dem die App liegt
 if (/github\.io$/.test(location.hostname)) $('#privHost').textContent = 'Flugmodus: Nach dem ersten Öffnen speichert sich die App auf dem Gerät und startet danach auch ohne Internet, am besten vom Home-Bildschirm. Die App liegt auf GitHub Pages. Beim Öffnen sieht GitHub nur, dass die Seite abgerufen wurde – nicht, was du einträgst.';
 // Offline-Start: nur auf einer eigenen Webadresse (auf claude.ai und als Datei nicht möglich)
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/claude\.ai$|claudeusercontent|anthropic/.test(location.hostname)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+/* ===================== Offline-Start und Aktualisierung ===================== */
+// Neue Version liegt online → Service Worker lädt sie im Hintergrund → Fenster „Neue Version verfügbar“ → Aktualisieren lädt die Seite neu.
+let SW_REG = null, SW_NEW = null, UPD_REQ = false;
+function updAvail(w){ SW_NEW = w; $('#updDlg').classList.remove('hide'); }
+function swWatch(reg){ SW_REG = reg;
+  if (reg.waiting && navigator.serviceWorker.controller) updAvail(reg.waiting);
+  reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) updAvail(w); }); }); }
+const swCheck = () => { if (SW_REG && navigator.onLine !== false) SW_REG.update().catch(() => {}); };
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/claude\.ai$|claudeusercontent|anthropic/.test(location.hostname)) { try {
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(swWatch).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (UPD_REQ) location.reload(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') swCheck(); }); // App aus dem Hintergrund geholt
+  setInterval(swCheck, 30 * 60 * 1000);
+} catch (e) {} }
+$('#updLater').onclick = () => $('#updDlg').classList.add('hide');
+$('#updGo').onclick = async () => { $('#updGo').disabled = true; $('#updGo').textContent = 'Wird aktualisiert …';
+  try { if (KEY) await saveNow(); } catch (e) {}
+  UPD_REQ = true; if (SW_NEW) SW_NEW.postMessage('SKIP_WAITING'); setTimeout(() => location.reload(), 3000); };
 $('#privOk').onclick = () => { $('#privDlg').classList.add('hide'); try { $('#pw1').focus(); } catch (e) {} };
 $('#privOpen').onclick = e => { e.preventDefault(); $('#privDlg').classList.remove('hide'); };
 $('#lockForm').addEventListener('submit', async e => {
@@ -705,8 +729,10 @@ $('#lockForm').addEventListener('submit', async e => {
 });
 /* ===================== Was ist neu ===================== */
 // Bei jeder Veröffentlichung: APP_VER erhöhen und oben in CHANGES einen Eintrag ergänzen (kurz, für Familien verständlich)
-const APP_VER = '1.7';
+const APP_VER = '1.8';
 const CHANGES = [
+  {v:'1.8', d:'13.12.2026', items:[
+    'Gibt es online eine neue Version, meldet die App das selbst mit „Neue Version verfügbar – Aktualisieren?“. Ein Tipp genügt, Tabs schließen ist nicht mehr nötig.']},
   {v:'1.7', d:'13.12.2026', items:[
     'Wohnkosten genauer: kalte Nebenkosten, Heizung und Warmwasser sowie Garage getrennt – so, wie die Anträge fragen.',
     'Nebenkostenabrechnung oder Mietvertrag scannen: Die App übernimmt die Beträge selbst und zeigt darunter, aus welchem Dokument sie stammen (z. B. „Stand: Nebenkostenabrechnung 2025“).',

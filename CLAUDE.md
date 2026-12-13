@@ -29,12 +29,16 @@ alle übrigen bayerischen Landkreise und kreisfreien Städte sind wählbar, mit 
 | `fonts/` | Inter 400/500/600, Source Serif 4 600 (woff2) |
 | `tools/build_single.py` | baut `dist/Zuschussrechner.html`: alles in einer Datei (Android/PC, offline, ~4,7 MB) |
 | `tools/make_sw.py` | erzeugt `sw.js` neu (Version = Inhalts-Hash) |
+| `tools/sw.template.js` | Vorlage für `sw.js`: lädt mit `cache:'reload'`, **kein automatisches skipWaiting** – neue Version wartet, bis die Seite `SKIP_WAITING` schickt. Navigation liefert immer `index.html` der eigenen Version |
 
 Nach jeder Änderung: `node --check` auf das Skript, `python3 tools/make_sw.py`, testen (Playwright), committen.
 **Bei jeder für Nutzer sichtbaren Änderung:** `APP_VER` in `index.html` erhöhen (1.7 → 1.8 …) und oben in `CHANGES` einen kurzen Eintrag
 in einfacher Sprache ergänzen. Nach dem Entsperren zeigt `showNews()` alle Einträge, die neuer sind als `S.seenVer` (verschlüsselt
 im Tresor gespeichert); „Alles klar“ setzt `S.seenVer = APP_VER`. Neue Tresore starten mit der aktuellen Version. Unter „Info & Sicherung“:
 Versionsnummer und Knopf „Was ist neu?“ (alle Einträge).
+**Aktualisieren:** `swWatch()` erkennt eine wartende neue Version (`reg.waiting` bzw. `updatefound` → `installed`) und zeigt `#updDlg`
+„Neue Version verfügbar – Aktualisieren?“ (auch auf dem Sperrbildschirm). Prüfung bei jedem Start, wenn die App aus dem Hintergrund kommt
+(`visibilitychange`) und alle 30 Minuten (`swCheck`). „Aktualisieren“ speichert, schickt `SKIP_WAITING`, `controllerchange` lädt neu.
 
 ## Veröffentlichungswege
 

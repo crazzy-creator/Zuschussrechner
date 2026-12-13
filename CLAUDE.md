@@ -31,6 +31,10 @@ alle übrigen bayerischen Landkreise und kreisfreien Städte sind wählbar, mit 
 | `tools/make_sw.py` | erzeugt `sw.js` neu (Version = Inhalts-Hash) |
 
 Nach jeder Änderung: `node --check` auf das Skript, `python3 tools/make_sw.py`, testen (Playwright), committen.
+**Bei jeder für Nutzer sichtbaren Änderung:** `APP_VER` in `index.html` erhöhen (1.7 → 1.8 …) und oben in `CHANGES` einen kurzen Eintrag
+in einfacher Sprache ergänzen. Nach dem Entsperren zeigt `showNews()` alle Einträge, die neuer sind als `S.seenVer` (verschlüsselt
+im Tresor gespeichert); „Alles klar“ setzt `S.seenVer = APP_VER`. Neue Tresore starten mit der aktuellen Version. Unter „Info & Sicherung“:
+Versionsnummer und Knopf „Was ist neu?“ (alle Einträge).
 
 ## Veröffentlichungswege
 

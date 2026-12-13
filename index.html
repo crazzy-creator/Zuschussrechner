@@ -383,6 +383,7 @@ details.nein summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 </section>
 
 <section data-v="info" class="hide">
+  <p class="ortchip"><span>App-Version <b id="verNo"></b></span><button class="sec" id="newsAll" type="button">Was ist neu?</button></p>
   <h2>Sicherung</h2>
   <p>Die Daten liegen nur in diesem Browser. Wenn du Browserdaten löschst, das Handy wechselst oder der Browser den Speicher leert, sind sie weg. Exportiere deshalb regelmäßig eine Sicherung. Sie ist mit deinem Passwort verschlüsselt.</p>
   <div class="addrow">
@@ -424,8 +425,9 @@ small.src{display:block;font-size:12px;color:var(--mut);margin-top:3px;min-heigh
 <style>
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
-#privDlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:grid;place-items:center;padding:16px;overflow-y:auto}
-#privDlg>div{background:var(--card);border-radius:14px;padding:20px;max-width:480px;width:100%}
+#privDlg,#newsDlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:grid;place-items:center;padding:16px;overflow-y:auto}
+#privDlg>div,#newsDlg>div{background:var(--card);border-radius:14px;padding:20px;max-width:480px;width:100%}
+#newsDlg.hide{display:none}#newsDlg h2{margin-top:0;font-size:20px}#newsDlg h3{font-size:15px;margin:14px 0 4px}#newsDlg ul{margin:0;padding-left:20px}#newsDlg li{margin:5px 0}
 #privDlg h2{margin-top:0;font-size:20px}#privDlg li{margin:8px 0}
 #privDlg.hide{display:none}
 #iosTip{position:fixed;left:0;right:0;bottom:0;z-index:25;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
@@ -475,6 +477,12 @@ table td:last-child{text-align:right;white-space:nowrap}
   </ul>
   <p class="small mut" id="privHost">Flugmodus: Ist die App einmal geöffnet und entsperrt, läuft sie danach auch ohne Internet weiter. Die App liegt auf claude.ai (Anthropic). Beim Öffnen sieht der Server nur, dass die Seite abgerufen wurde – nicht, was du einträgst. Ganz ohne Server geht es mit der Offline-Datei.</p>
   <button class="pri" id="privOk" type="button" style="width:100%;margin-top:12px">Verstanden</button>
+</div></div>
+<div id="newsDlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="newsH"><div>
+  <h2 id="newsH">Was ist neu?</h2>
+  <p class="small mut" id="newsSub"></p>
+  <div id="newsList"></div>
+  <button class="pri" id="newsOk" type="button" style="width:100%;margin-top:12px">Alles klar</button>
 </div></div>
 <div id="getDlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="getT"><div>
   <h2 id="getT">Formular</h2>
@@ -681,7 +689,7 @@ $('#lockForm').addEventListener('submit', async e => {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       KEY = await derive(pw, salt, ITER);
       await store.put('meta', {salt, iter: ITER, check: await seal(enc.encode('ok'))});
-      S = blank(); await saveNow();
+      S = blank(); S.seenVer = APP_VER; await saveNow();
     } else {
       const meta = await store.get('meta');
       KEY = await derive(pw, meta.salt, meta.iter);
@@ -691,10 +699,40 @@ $('#lockForm').addEventListener('submit', async e => {
     }
     $('#pw1').value = $('#pw2').value = '';
     $('#lock').classList.add('hide'); $('#app').classList.remove('hide');
-    renderAll(); syncForms(); show(location.hash.slice(1) || 'start'); bump(); setTimeout(preloadOCR, 800); setTimeout(() => { loadPdfLib().catch(() => {}); loadPDF().catch(() => {}); }, 3000);
+    renderAll(); syncForms(); show(location.hash.slice(1) || 'start'); bump(); showNews(); setTimeout(preloadOCR, 800); setTimeout(() => { loadPdfLib().catch(() => {}); loadPDF().catch(() => {}); }, 3000);
   } catch (x) { err.textContent = x.message || 'Fehler beim Entschlüsseln.'; }
   $('#lockBtn').disabled = false; $('#lockBtn').textContent = hasVault ? 'Entsperren' : 'Tresor anlegen';
 });
+/* ===================== Was ist neu ===================== */
+// Bei jeder Veröffentlichung: APP_VER erhöhen und oben in CHANGES einen Eintrag ergänzen (kurz, für Familien verständlich)
+const APP_VER = '1.7';
+const CHANGES = [
+  {v:'1.7', d:'13.12.2026', items:[
+    'Wohnkosten genauer: kalte Nebenkosten, Heizung und Warmwasser sowie Garage getrennt – so, wie die Anträge fragen.',
+    'Nebenkostenabrechnung oder Mietvertrag scannen: Die App übernimmt die Beträge selbst und zeigt darunter, aus welchem Dokument sie stammen (z. B. „Stand: Nebenkostenabrechnung 2025“).',
+    'Wohngeld: Heizkosten zählen nicht mehr zur Miete, Wasser und Müll an Stadtwerke oder Gemeinde schon. Im Antrag werden Warmwasser, Garage und Frage 25 jetzt ausgefüllt.',
+    'Dieses Fenster: Nach einer Aktualisierung zeigt die App kurz, was sich geändert hat.']},
+  {v:'1.6', d:'13.12.2026', items:[
+    'Dokumentarten stehen alphabetisch und lassen sich durchsuchen (z. B. „Schule“, „Verein“).',
+    'Neue Arten fürs Bildungspaket: Schülerbeförderung, Schulbedarf und Lernförderung.']},
+  {v:'1.5', d:'13.12.2026', items:[
+    'Neuer Knopf „Suchen“ oben: findet Leistungen, Anträge, Formulare und Dokumente und springt direkt an die richtige Stelle.',
+    'Ort frei wählbar: alle bayerischen Landkreise und Städte, Landkreis Landsberg am Lech mit Anschrift. Auf Wegweiser und Ergebnis steht „Dein Ort … Ort ändern“.']},
+  {v:'1.4', d:'12.12.2026', items:[
+    'Formulare lädst du einmal von der offiziellen Seite herunter, die App prüft und speichert sie verschlüsselt.',
+    'Eingereichte Anträge werden als Bild-Kopie aufbewahrt, Sicherungen sind kleiner.',
+    'Fotos auch aus der Galerie, Blätter werden automatisch zugeschnitten, Rechnungen von Stadtwerken und Versorgern werden erkannt.']}
+];
+const vNum = v => String(v || '0').split('.').map(Number);
+const vNewer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+function renderNews(list, sub){ $('#newsSub').textContent = sub; $('#newsList').innerHTML = list.map(c => `<h3>Version ${esc(c.v)} · ${esc(c.d)}</h3><ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join(''); $('#newsDlg').classList.remove('hide'); $('#newsOk').focus(); }
+function showNews(){ const seen = S.seenVer; let list = CHANGES.filter(c => !seen || vNewer(c.v, seen));
+  if (!seen) list = list.slice(0, 2); // ältere Daten ohne Vermerk: nur die letzten Änderungen
+  if (!list.length) { if (seen !== APP_VER) { S.seenVer = APP_VER; dirty(); } return; }
+  renderNews(list, seen ? 'Seit deinem letzten Besuch (Version ' + seen + ') hat sich das geändert:' : 'Die letzten Änderungen:'); }
+$('#newsOk').onclick = () => { $('#newsDlg').classList.add('hide'); if (KEY && S.seenVer !== APP_VER) { S.seenVer = APP_VER; dirty(); } };
+$('#newsAll').onclick = () => renderNews(CHANGES, 'Alle Änderungen der letzten Versionen:');
+$('#verNo').textContent = APP_VER;
 function lock(){ saveNow().finally(() => { KEY = null; S = blank(); for (const u of Object.values(THUMB)) URL.revokeObjectURL(u); for (const k in THUMB) delete THUMB[k]; $('#app').classList.add('hide'); $('#lock').classList.remove('hide'); initLock(); }); }
 $('#btnLock').onclick = lock;
 let idleT; function bump(){ clearTimeout(idleT); if (KEY) idleT = setTimeout(lock, 10 * 60 * 1000); }
@@ -1933,6 +1971,7 @@ const AREAS = [
   ['Sicherung exportieren oder importieren', 'Info & Sicherung', 'sicherung backup export import exportieren importieren handywechsel datei json wiederherstellen', () => goSec('info', null, '#exportBtn')],
   ['Datenschutz, Verschlüsselung, Sperre', 'Info & Sicherung › Datenschutz', 'datenschutz verschlusselung passwort sicherheit sperren sperre upload offline', () => goSec('info', null, '#wipeBtn')],
   ['Werte 2026 (Beträge und Grenzen)', 'Info & Sicherung › Werte', 'werte tabelle grenzen regelsatz regelbedarf betrage 2026', () => goSec('info', null, '#ptable')],
+  ['Was ist neu? (App-Version und Änderungen)', 'Info & Sicherung', 'neu neuigkeiten version update aktualisierung anderungen changelog', () => { goSec('info', null, '#newsAll'); setTimeout(() => $('#newsAll').click(), 400); }],
   ['Alle Daten löschen', 'Info & Sicherung', 'loschen zurucksetzen alles', () => goSec('info', null, '#wipeBtn')]
 ];
 function themesOf(key){ return THEMEN.filter(t => t[3].includes(key) || ((key === 'fam' || key === 'leg') && t[3].includes('leg'))); }

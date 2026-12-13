@@ -1,6 +1,6 @@
 // Service Worker: speichert die App auf dem Gerät, damit sie auch ohne Internet startet.
 // Er lädt nur die App-Dateien dieser Seite herunter und sendet nichts.
-const VERSION = 'zr-1a56fcf852';
+const VERSION = 'zr-8eb225ead8';
 const FILES = [
  "./",
  "index.html",

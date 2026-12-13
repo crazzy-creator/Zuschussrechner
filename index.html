@@ -181,15 +181,24 @@ nav.tabs button[aria-selected=true]{background:var(--red);color:#fff}
   <label class="chk"><input type="checkbox" data-h="heim"> Die antragstellende Person lebt in einem Heim oder einer besonderen Wohnform</label>
   <p class="small mut" id="wkHint">Für Mieter: Kaltmiete, Nebenkosten und Heizung laut Mietvertrag.</p>
   <div class="grid">
-    <div id="kaltWrap"><label for="h_kalt">Kaltmiete (€/Monat)</label><input id="h_kalt" data-h="kalt" inputmode="decimal"></div>
-    <div><label for="h_nk">Nebenkosten (€/Monat)</label><input id="h_nk" data-h="nk" inputmode="decimal"></div>
-    <div><label for="h_heiz">Heizkosten (€/Monat)</label><input id="h_heiz" data-h="heiz" inputmode="decimal"></div>
+    <div id="kaltWrap"><label for="h_kalt">Kaltmiete (€/Monat)</label><input id="h_kalt" data-h="kalt" inputmode="decimal"><small class="src" data-src="kalt"></small></div>
+    <div><label for="h_nk" id="h_nkL">Kalte Nebenkosten (€/Monat)</label><input id="h_nk" data-h="nk" inputmode="decimal"><small class="src" data-src="nk"></small></div>
+    <div><label for="h_heiz">Heizung und Warmwasser (€/Monat)</label><input id="h_heiz" data-h="heiz" inputmode="decimal"><small class="src" data-src="heiz"></small></div>
     <div><label for="h_fl">Wohnfläche (m²)</label><input id="h_fl" data-h="flaeche" inputmode="decimal"></div>
   </div>
+  <details class="sub" id="wkMore"><summary>Warmwasser, Garage (genauer aufteilen)</summary>
+    <div class="grid">
+      <div><label for="h_wwArt">Warmes Wasser kommt …</label><select id="h_wwArt" data-h="wwArt"><option value="">weiß nicht</option><option value="heizung">über die Heizung (in den Heizkosten)</option><option value="strom">aus Boiler oder Durchlauferhitzer (Strom)</option></select></div>
+      <div><label for="h_ww">davon Warmwasser (€/Monat, nur wenn extra ausgewiesen)</label><input id="h_ww" data-h="ww" inputmode="decimal"><small class="src" data-src="ww"></small></div>
+      <div class="mietOnly"><label for="h_garage">Garage / Stellplatz in der Miete (€/Monat)</label><input id="h_garage" data-h="garage" inputmode="decimal"><small class="src" data-src="garage"></small></div>
+    </div>
+    <p class="small mut">Die Anträge fragen das einzeln ab: Beim Wohngeld zählen Heizung, Warmwasser und Garage nicht zur Miete, beim Grundsicherungsgeld und Kinderzuschlag zählt die Heizung dazu, die Garage meist nicht.</p>
+  </details>
+  <p class="small mut">Tipp: Scanne die Nebenkostenabrechnung oder den Mietvertrag unter „Dokumente“ – die App übernimmt die Beträge dann selbst und zeigt, aus welchem Dokument sie stammen.</p>
   <details class="sub" id="utilBox"><summary>Direkt an Versorger gezahlt (Stadtwerke, Wasserwerk, Strom …)</summary>
     <p class="small mut">Nur Kosten, die du selbst an Stadtwerke, Wasserwerk, Abfallverband oder Anbieter zahlst – nicht die, die schon in der Miete oder Nebenkostenabrechnung stecken. Beträge pro Monat (Jahresbeträge durch 12). Rechnungen kannst du auch unter „Dokumente“ scannen.</p>
     <div class="grid" id="utilGrid"></div>
-    <p class="small mut">So rechnet die App: Wasser, Müll und Heizung (Gas, Fernwärme, Öl) zählen beim Grundsicherungsgeld und Kinderzuschlag zu den Wohnkosten. Strom, Telefon und Rundfunkbeitrag zahlt man aus dem Regelsatz – sie erhöhen keine Leistung. Beim Wohngeld rechnet die App sie nicht ein; frag im Zweifel die Wohngeldstelle. Wer Grundsicherungsgeld, Sozialhilfe oder BAföG bekommt, kann sich vom Rundfunkbeitrag befreien lassen.</p>
+    <p class="small mut">So rechnet die App: Wasser, Müll und Heizung (Gas, Fernwärme, Öl) zählen beim Grundsicherungsgeld und Kinderzuschlag zu den Wohnkosten. Beim Wohngeld zählen Wasser, Abwasser und Müll zur Miete, die Heizung nicht. Strom, Telefon und Rundfunkbeitrag zahlt man aus dem Regelsatz – sie erhöhen keine Leistung. Beim Wohngeld rechnet die App die Heizung nicht ein; frag im Zweifel die Wohngeldstelle. Wer Grundsicherungsgeld, Sozialhilfe oder BAföG bekommt, kann sich vom Rundfunkbeitrag befreien lassen.</p>
   </details>
   <div id="mietBox">
     <label class="chk"><input type="checkbox" data-h="untermiete"> Wir wohnen zur Untermiete</label>
@@ -399,6 +408,7 @@ details.nein summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
   <ul id="sRes"></ul>
 </div></div>
 <style>
+small.src{display:block;font-size:12px;color:var(--mut);margin-top:3px;min-height:0}small.src.fromdoc{color:var(--blue,#1f5fbf)}small.src:empty{display:none}
 #searchDlg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:26;display:flex;justify-content:center;align-items:flex-start;padding:12px}
 #searchDlg.hide{display:none}
 #searchDlg>div{background:var(--card);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:calc(100vh - 24px);overflow-y:auto}
@@ -520,6 +530,13 @@ table td:last-child{text-align:right;white-space:nowrap}
       <div><label for="o_amt">Betrag (€)</label><input id="o_amt" inputmode="decimal"></div>
       <div><label for="o_freq">Zeitraum</label><select id="o_freq"><option value="monat">pro Monat</option><option value="jahr">pro Jahr</option><option value="einmal">einmalig</option></select></div>
     </div>
+    <div id="o_wkBox" class="hide"><p class="small mut" style="margin:10px 0 4px">Wohnkosten pro Monat aus diesem Dokument (leer = nicht ändern):</p><div class="grid">
+      <div class="wkMiete"><label for="o_wk_kalt">Kaltmiete</label><input id="o_wk_kalt" inputmode="decimal"></div>
+      <div><label for="o_wk_nk">Kalte Nebenkosten</label><input id="o_wk_nk" inputmode="decimal"></div>
+      <div><label for="o_wk_heiz">Heizung und Warmwasser</label><input id="o_wk_heiz" inputmode="decimal"></div>
+      <div><label for="o_wk_ww">davon Warmwasser</label><input id="o_wk_ww" inputmode="decimal"></div>
+      <div class="wkMiete"><label for="o_wk_garage">Garage / Stellplatz</label><input id="o_wk_garage" inputmode="decimal"></div>
+      <div><label for="o_wk_label">Stand (wird im Haushalt angezeigt)</label><input id="o_wk_label"></div></div></div>
     <div id="o_applyBox"><label class="chk"><input type="checkbox" id="o_apply" checked> <span id="o_applyL"></span></label>
       <div id="o_catBox"><label for="o_cat">Eintragen als</label><select id="o_cat"></select></div></div>
     <details style="margin-top:10px"><summary class="small mut" style="cursor:pointer">Erkannter Text</summary><div id="ocrText"></div></details>
@@ -697,8 +714,14 @@ function renderKreise(){ const land = S.h.land === 'Bayern' ? 'Bayern' : 'Sachse
   $('#h_kreis').innerHTML = ks.map(k => `<option value="${k[0]}">${esc(k[1])}</option>`).join('');
   if (!ks.some(k => k[0] === S.h.kreis)) S.h.kreis = ks[0][0]; $('#h_kreis').value = S.h.kreis; }
 $('#h_land').addEventListener('change', () => { S.h.land = $('#h_land').value; S.h.stelle = ''; S.h.stelleManual = false; renderKreise(); renderStelle(); autoStelle(false); dirty(); updDone(); });
-function renderUtil(){ const u = S.h.util || {}; $('#utilGrid').innerHTML = Object.entries(UTIL).map(([k, t]) => `<div><label for="u_${k}">${esc(t)} (€/Monat)</label><input id="u_${k}" data-util="${k}" inputmode="decimal" value="${esc(u[k] || '')}"></div>`).join(''); if (Object.values(u).some(v => num(v) > 0)) $('#utilBox').open = true; }
-document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.util; if (!k) return; S.h.util = S.h.util || {}; S.h.util[k] = e.target.value; dirty(); });
+function renderUtil(){ const u = S.h.util || {}; $('#utilGrid').innerHTML = Object.entries(UTIL).map(([k, t]) => `<div><label for="u_${k}">${esc(t)} (€/Monat)</label><input id="u_${k}" data-util="${k}" inputmode="decimal" value="${esc(u[k] || '')}"><small class="src" data-src="u_${k}"></small></div>`).join(''); renderSrc(); if (Object.values(u).some(v => num(v) > 0)) $('#utilBox').open = true; }
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.util; if (!k) return; S.h.util = S.h.util || {}; S.h.util[k] = e.target.value; setSrc('u_' + k, null); dirty(); });
+/* Woher ein Betrag stammt: S.h.src[feld] = {t: 'Nebenkostenabrechnung 2025', y: 2025, at: Datum} oder selbst eingetragen */
+const WK_KEYS = ['kalt','nk','heiz','ww','garage'];
+function setSrc(k, info){ S.h.src = S.h.src || {}; S.h.src[k] = info || {t:'selbst eingetragen', at: TODAY}; renderSrc(k); }
+function renderSrc(only){ const src = S.h.src || {}; $$('small.src').forEach(el => { const k = el.dataset.src; if (only && k !== only) return; const i = src[k], v = k.startsWith('u_') ? (S.h.util || {})[k.slice(2)] : S.h[k];
+  el.textContent = i && num(v) ? (i.doc ? 'Stand: ' + i.t : 'selbst eingetragen') : ''; el.title = i && i.at ? 'übernommen am ' + dDE(i.at) : ''; el.classList.toggle('fromdoc', !!(i && i.doc)); }); }
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.h; if (k && WK_KEYS.includes(k)) setSrc(k, null); });
 function renderHaus(){ hFlagsInit(); renderKreise(); renderStelle(); renderUtil(); $$('[data-h]').forEach(el => { const v = S.h[el.dataset.h]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? ''; }); eigToggle(); }
 const HXF = {xInc:null, xVerm:['vermImmo','vermWert','vermSonst'], xVerw:['verwaltung','erbbauzins'], xZusch:['zuschussVon','zuschussBetrag'], xGar:['garagen','stellplaetze'], xTeil:['gewerbFlaeche','untervermFlaeche','untervermEntgelt'], miteig:['me1Name','me1Anschrift','me2Name','me2Anschrift']};
 function hFlagsInit(){ const H = S.h; if (H.xInc === undefined) H.xInc = (S.inc || []).length > 0; for (const [k, fs] of Object.entries(HXF)) if (fs && H[k] === undefined) H[k] = fs.some(f => filled(H[f])); }
@@ -775,7 +798,7 @@ function renderStelle(){
 }
 $('#h_stelle').addEventListener('change', () => { S.h.stelleManual = true; const st = STELLEN[$('#h_stelle').value]; const presets = Object.values(STELLEN).filter(x => x.adr).map(x => x.adr.join('\n')); if (st && st.adr && (!S.h.stelleAdr || presets.includes(S.h.stelleAdr))) { S.h.stelleAdr = st.adr.join('\n'); $('#h_sadr').value = S.h.stelleAdr; } else if (st && !st.adr && presets.includes(S.h.stelleAdr)) { S.h.stelleAdr = ''; $('#h_sadr').value = ''; } S.h.stelle = $('#h_stelle').value; renderStelle(); dirty(); });
 $('#h_kreis').addEventListener('change', () => { S.h.stelle = ''; S.h.stelleManual = false; renderStelle(); autoStelle(false); updDone(); });
-function eigToggle(){ syncRev(); $('#mietBox').classList.toggle('hide', !!S.h.eigentum || !!S.h.heim); $('#eigBox').classList.toggle('hide', !S.h.eigentum); $('#kaltWrap').classList.toggle('hide', !!S.h.eigentum); $('#wkHint').textContent = S.h.eigentum ? 'Für Eigentümer: laufende Nebenkosten (Wasser, Müll, Versicherung) ohne Grundsteuer, und Heizkosten. Die Kreditraten kommen unten.' : 'Für Mieter: Kaltmiete, Nebenkosten und Heizung laut Mietvertrag.'; renderLoans(); }
+function eigToggle(){ syncRev(); $('#mietBox').classList.toggle('hide', !!S.h.eigentum || !!S.h.heim); $('#eigBox').classList.toggle('hide', !S.h.eigentum); $('#kaltWrap').classList.toggle('hide', !!S.h.eigentum); $('#wkHint').textContent = S.h.eigentum ? 'Für Eigentümer: laufende Nebenkosten (Wasser, Müll, Versicherung) ohne Grundsteuer, und Heizkosten. Die Kreditraten kommen unten.' : 'Für Mieter, was du an den Vermieter zahlst: Kaltmiete, kalte Nebenkosten (Betriebskosten wie Wasser, Müll, Hausmeister) und die Vorauszahlung für Heizung und Warmwasser. Was du selbst an Stadtwerke oder Versorger zahlst, kommt darunter.'; $('#h_nkL').textContent = S.h.eigentum ? 'Nebenkosten (€/Monat)' : 'Kalte Nebenkosten (€/Monat)'; $$('.mietOnly').forEach(x => x.classList.toggle('hide', !!S.h.eigentum)); if (num(S.h.ww) || num(S.h.garage) || S.h.wwArt) $('#wkMore').open = true; renderSrc(); renderLoans(); }
 function renderLoans(){
   const L = S.loans || [];
   $('#loanList').innerHTML = L.map((x, i) => `<div class="pcard"><b>Darlehen ${i + 1}</b><div class="grid">
@@ -998,7 +1021,8 @@ function compute(){
   const W = (eig ? zinsen + num(H.nk) + num(H.heiz) + num(H.grundsteuer) : num(H.kalt) + num(H.nk) + num(H.heiz)) + Wdir;
   const fl = num(H.flaeche);
   const bewirt = fl ? fl * 36 / 12 : num(H.nk);
-  const Wwg = eig ? kapDienst + bewirt + num(H.grundsteuer) + num(H.verwaltung) + num(H.erbbauzins) - num(H.zuschussBetrag) : W - Wdir;
+  // Wohngeld: Kaltmiete + kalte Nebenkosten + Wasser/Abwasser/Müll an Dritte; Heizung, Warmwasser und Garage zählen nicht (§ 9 WoGG)
+  const Wwg = eig ? kapDienst + bewirt + num(H.grundsteuer) + num(H.verwaltung) + num(H.erbbauzins) - num(H.zuschussBetrag) : num(H.kalt) + num(H.nk) + utilSum(UTIL_NK);
   const incSum = (pid, erw) => (S.inc || []).filter(x => x.pid === pid && (erw === undefined || ERW.includes(x.type) === erw)).reduce((s, x) => s + monthly(x), 0);
   const grossOf = p => num(p.brutto) + incSum(p.id, true);
   const netOf = p => num(p.netto) + incSum(p.id);
@@ -1060,6 +1084,7 @@ function compute(){
   if (Wwg > 0) {
     let st = 'nein', why = [], hard = false;
     const quote = Wwg / Math.max(1, net + KG + UVG + unterhaltSum);
+    if (!eig) why.push('Für das Wohngeld zählt die Miete ohne Heizung, Warmwasser und Garage: ' + eur(Wwg) + ' im Monat (Kaltmiete und kalte Nebenkosten' + (utilSum(UTIL_NK) ? ', dazu Wasser und Müll an Dritte' : '') + ').');
     if (eig) why.push('Belastung beim Eigenheim: Kreditraten ' + eur(kapDienst) + ' + Pauschale für Instandhaltung und Betriebskosten ' + (fl ? eur(bewirt) + ' (36 € je m² im Jahr)' : '(Wohnfläche fehlt, grob geschätzt)') + ' + Grundsteuer und Verwaltungskosten = ' + eur(Wwg) + ' im Monat. Heizkosten zählen nicht.');
     if (vermAll > wgVermGrenze) { hard = true; why.push(vermTxt + ' Wohngeld gibt es nicht, wenn das Vermögen ' + eur(wgVermGrenze) + ' übersteigt (60.000 € plus 30.000 € je weiterer Person).'); }
     else if (avail + kiz < bedarf * 0.8) { st = 'pruefen'; why.push('Einkommen liegt deutlich unter dem Bedarf. Wahrscheinlich passt Grundsicherungsgeld besser, Wohngeld trotzdem prüfen.'); }
@@ -1501,10 +1526,17 @@ async function fillMZ(bytes){
   R('MZ1.21-RB_IchBin', H.heim ? 'Heimbewohner/Heimbewohnerin oder Bewohner/Bewohnerin in besonderer Wohnform' : (H.untermiete ? 'Untermieter/Untermieterin' : 'Hauptmieter/Hauptmieterin'));
   JN('MZ1.21-RB_IchBinVerwandtVer', !!H.vermieterVerwandt);
   T(P + 'ET_MieteGrößeWohnung', H.flaeche);
-  const ges = num(H.kalt) + num(H.nk) + num(H.heiz); T(P + 'ET_MieteGesamt', nDE(ges));
-  JN('MZ1.24-RB_MonatMieteHeizkostem', num(H.heiz) > 0); if (num(H.heiz)) T(P + 'ET_MonatMieteHeizkostemBetrag', nDE(num(H.heiz)));
-  JN('MZ1.24-RB_MonatMieteGarage', false); JN('MZ1.24-RB_MonatMieteService', false); JN('MZ1.24-RB_MonatMieteHaushaltsenergie', false);
-  JN('MZ1.25-RB_MieteDritte', false); JN('MZ1.26-RB_MieteAnderePers', false); R('MZ1.24-RB_MieteVerÄnd', 'Nein');
+  const wkCheck = [], heiz = num(H.heiz), ww = Math.min(num(H.ww), heiz), gar = num(H.garage), dritte = utilSum(UTIL_NK);
+  const ges = num(H.kalt) + num(H.nk) + heiz + gar; T(P + 'ET_MieteGesamt', nDE(ges));
+  JN('MZ1.24-RB_MonatMieteHeizkostem', heiz > 0); if (heiz) T(P + 'ET_MonatMieteHeizkostemBetrag', nDE(heiz - ww));
+  const wwIn = ww > 0 || (heiz > 0 && H.wwArt !== 'strom');
+  JN('MZ1.24-RB_MonatMieteWarmwasser', wwIn); if (ww) T(P + 'ET_MonatMieteWarmwasserBetrag', nDE(ww)); else if (wwIn) T(P + 'ET_MonatMieteWarmwasserBetrag', 'in Heizkosten');
+  if (wwIn && !ww) wkCheck.push('Warmwasser steckt in den Heizkosten (' + nDE(heiz) + ' €) – im Antrag bei „Warmwasserkosten“ als „in Heizkosten“ vermerkt' + (H.wwArt ? '' : '. Falls das Wasser mit Strom (Boiler, Durchlauferhitzer) erwärmt wird, unter Haushalt umstellen'));
+  JN('MZ1.24-RB_MonatMieteGarage', gar > 0); if (gar) T(P + 'ET_MonatMieteGarageBetrag', nDE(gar));
+  JN('MZ1.24-RB_MonatMieteService', false); JN('MZ1.24-RB_MonatMieteHaushaltsenergie', false);
+  JN('MZ1.25-RB_MieteDritte', dritte > 0); if (dritte) T(P + 'ET_MieteDritteBetrag', nDE(dritte));
+  const srcs = [...new Set(['kalt','nk','heiz','ww','garage','u_wasser','u_muell'].map(k => (H.src || {})[k]).filter(i => i && i.doc).map(i => i.t))];
+  if (srcs.length) wkCheck.push('Wohnkosten laut: ' + srcs.join(', ')); JN('MZ1.26-RB_MieteAnderePers', false); R('MZ1.24-RB_MieteVerÄnd', 'Nein');
   if (num(H.gewerbFlaeche)) { C(P + 'CB_NutzWohnraumBeruflich', true); T(P + 'ET_NutzWohnraumBeruflichFläche', H.gewerbFlaeche); }
   if (num(H.untervermFlaeche)) { C(P + 'CB_NutzWohnraumAndPersÜberlassen', true); T(P + 'ET_NutzWohnraumAndPersÜberlassenFläche', H.untervermFlaeche); T(P + 'ET_NutzUnterBetrag', nDE(num(H.untervermEntgelt))); }
   R('MZ1.30-RB_Zahlung', 'An Mich'); T(P + 'ET_AuszahlungFamilienname', fam(app)); T(P + 'ET_AuszahlungVorname', nm(app));
@@ -1512,7 +1544,7 @@ async function fillMZ(bytes){
   T(P + 'ET_AuszahlungNameBank', H.bank); T(P + 'DA_HinweisDatumUnterschrift', dDE(TODAY));
   try { form.updateFieldAppearances(); } catch (e) {}
   const miss = pl.miss.filter(x => !/Darlehen|Wohnfläche des Eigenheims/.test(x)); if (!num(H.flaeche)) miss.push('Wohnfläche der Wohnung');
-  const check = [...pl.check.filter(x => !/Fragen 4, 6/.test(x)), 'Fragen 4–9, 11, 25–27 sind mit „Nein“ beantwortet, Warmwasser offen gelassen – bitte prüfen', 'Gesamtmiete = Kaltmiete + Nebenkosten + Heizung (' + nDE(ges) + ' €). Zahlst du Kosten direkt an Dritte (z. B. Kabel, Müll), bitte bei Frage 25 ergänzen'];
+  const check = [...pl.check.filter(x => !/Fragen 4, 6/.test(x)), 'Fragen 4–9, 11, 26 und 27 sind mit „Nein“ beantwortet – bitte prüfen', 'Gesamtmiete an den Vermieter = Kaltmiete + kalte Nebenkosten + Heizung' + (gar ? ' + Garage' : '') + ' (' + nDE(ges) + ' €)', dritte ? 'Frage 25: Wasser/Abwasser und Müll direkt an Dritte (' + nDE(dritte) + ' €/Monat). Kabel oder Antenne bitte ergänzen, falls du sie selbst zahlst' : 'Frage 25: keine Kosten an Dritte eingetragen. Zahlst du Wasser, Müll oder Kabel selbst, bitte ergänzen', ...wkCheck];
   if (!sep) check.push('Das Datum neben der Unterschrift ist im Formular mit dem Geburtsdatum verknüpft – bitte von Hand korrigieren');
   return {out: await doc.save(), n: F.n(), miss, check};
 }
@@ -1885,7 +1917,7 @@ const SYN = {kg:'familienkasse kind', kiz:'kiz familienkasse kinderzuschlag', uv
 const AREAS = [
   ['Ort ändern: Bundesland, Landkreis, Stadt', '1 Haushalt › Adresse', 'ort wohnort adresse landkreis kreis bundesland stadt plz region umzug bayern sachsen', () => goSec('haushalt', 'adr', '#h_kreis')],
   ['Wohngeldstelle (Anschrift, Aktenzeichen)', '1 Haushalt › Wohngeldstelle', 'wohngeldstelle behorde amt landratsamt anschrift aktenzeichen wohngeldnummer', () => goSec('haushalt', 'stelle', '#h_stelle')],
-  ['Miete, Nebenkosten, Heizung, Wohnfläche', '1 Haushalt › Wohnung und Wohnkosten', 'miete kaltmiete nebenkosten heizung heizkosten wohnflache quadratmeter eigentum eigenheim untermiete heim', () => goSec('haushalt', 'wohnen', '#h_nk')],
+  ['Miete, Nebenkosten, Heizung, Wohnfläche', '1 Haushalt › Wohnung und Wohnkosten', 'miete kaltmiete nebenkosten betriebskosten heizung heizkosten warmwasser garage stellplatz vorauszahlung abrechnung wohnflache quadratmeter eigentum eigenheim untermiete heim', () => goSec('haushalt', 'wohnen', '#h_nk')],
   ['Direkt an Versorger gezahlt (Strom, Wasser, Müll, Gas …)', '1 Haushalt › Wohnung und Wohnkosten', 'versorger stadtwerke wasserwerk wasser abwasser strom gas mull abfall fernwarme ol internet telefon rundfunk gez', () => goSec('haushalt', 'wohnen', '#utilBox')],
   ['Darlehen und Kosten des Eigenheims', '1 Haushalt › Wohnung (bei „eigenes Haus“)', 'darlehen kredit hypothek rate tilgung zinsen grundsteuer lastenzuschuss eigenheim', () => goSec('haushalt', 'wohnen', '#h_eigen')],
   ['Bankverbindung und Kontakt', '1 Haushalt › Kontakt', 'iban bank konto telefon email', () => goSec('haushalt', 'kontakt', '#h_iban')],
@@ -2095,8 +2127,8 @@ const KW = {
   essen:['mittagessen','essensgeld','essengeld','verpflegung','essenversorgung','speiseplan','caterer','schulessen','hortessen','portion'],
   elternbrief:['ausflug','klassenfahrt','wandertag','exkursion','schullandheim','eintritt','elternbrief','fahrtkosten'],
   gehalt:['entgeltabrechnung','gehaltsabrechnung','lohnabrechnung','verdienstabrechnung','auszahlungsbetrag','gesamtbrutto','steuerbrutto','lohnsteuer','sv-brutto'],
-  miete:['mietvertrag','vermieter','kaltmiete','grundmiete','nettokaltmiete','mietzins','mietsache'],
-  nk:['nebenkostenabrechnung','betriebskostenabrechnung','heizkostenabrechnung','umlageschlüssel','umlagefähig','vermieter'],
+  miete:['mietvertrag','vermieter','kaltmiete','grundmiete','nettokaltmiete','mietzins','mietsache','mietbescheinigung','mieterhöhung'],
+  nk:['nebenkostenabrechnung','betriebskostenabrechnung','heizkostenabrechnung','umlageschlüssel','umlagefähig','vermieter','abrechnungszeitraum','vorauszahlungen'],
   bescheid:['bescheid','familienkasse','wohngeld','kinderzuschlag','jobcenter','bewilligung','rechtsbehelfsbelehrung'],
   schule:['schulbescheinigung','schülerbescheinigung','schulbesuchsbescheinigung','schuljahr','besucht die'],
   geburt:['geburtsurkunde','standesamt','geburtenregister'],
@@ -2133,12 +2165,50 @@ const PRI_NEG = ['umsatzsteuer','mwst','ust.','mehrwertsteuer','netto','nettobet
 const FDEF = {grundsteuer:'jahr', betreuung:'monat', essen:'monat', gehalt:'monat', miete:'monat', verein:'monat', fahrkarte:'monat', lernfoerderung:'monat', kredit:'monat', strom:'monat', gas:'monat', wasser:'monat', waerme:'monat', muell:'jahr', telekom:'monat', rundfunk:'monat', stadtwerke:'monat'};
 const TYPE_CAT = {essen:'essen', verein:'verein', fahrkarte:'befoerderung', schulbedarf:'schulbedarf', lernfoerderung:'nachhilfe'};
 renderTypeOpts('sonst');
-const APPLY = {betreuung:'cat', essen:'cat', elternbrief:'cat', verein:'cat', fahrkarte:'cat', schulbedarf:'cat', lernfoerderung:'cat', gehalt:'netto', miete:'kalt', grundsteuer:'gst', strom:'util', gas:'util', wasser:'util', waerme:'util', muell:'util', telekom:'util', rundfunk:'util', stadtwerke:'util'};
+const APPLY = {miete:'wk', nk:'wk', betreuung:'cat', essen:'cat', elternbrief:'cat', verein:'cat', fahrkarte:'cat', schulbedarf:'cat', lernfoerderung:'cat', gehalt:'netto', grundsteuer:'gst', strom:'util', gas:'util', wasser:'util', waerme:'util', muell:'util', telekom:'util', rundfunk:'util', stadtwerke:'util'};
 // Direkt an Versorger gezahlte Kosten (S.h.util, Euro pro Monat)
 const UTIL = {wasser:'Wasser / Abwasser', muell:'Müll / Abfall', gas:'Gas (Heizung, Warmwasser)', waerme:'Fernwärme / Heizöl / Pellets', strom:'Strom', telekom:'Internet / Telefon', rundfunk:'Rundfunkbeitrag'};
 const UTIL_NK = ['wasser','muell'], UTIL_HZ = ['gas','waerme'];
 const utilSum = keys => keys.reduce((s, k) => s + num((S.h.util || {})[k]), 0);
 function hasKw(t, k){ return k.length < 6 ? new RegExp('(^|[^a-zäöüß])' + k.replace('.', '\\.') + '([^a-zäöüß]|$)').test(t) : t.includes(k); }
+// Jahr eines Dokuments: zuerst Abrechnungszeitraum/-jahr, sonst die häufigste Jahreszahl (nicht in der Zukunft)
+function docYear(text){ const t = text.toLowerCase(), maxY = Y + 1, ys = s => [...s.matchAll(/\b(20[0-4]\d)\b/g)].map(m => +m[1]).filter(y => y <= maxY);
+  const per = t.split('\n').findIndex(l => /abrechnungszeitraum|abrechnungsjahr|abrechnungsperiode|abrechnung (für|vom|20)|verbrauchszeitraum|zeitraum vom|leistungszeitraum/.test(l));
+  if (per >= 0) { const y = ys(t.split('\n').slice(per, per + 2).join(' ')); if (y.length) return Math.max(...y); }
+  const all = ys(t); if (!all.length) return 0; const c = {}; all.forEach(y => c[y] = (c[y] || 0) + 1); return +Object.entries(c).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]; }
+// Wohnkosten aus Nebenkostenabrechnung oder Mietvertrag (Euro pro Monat)
+function analyzeWK(text, type, y){
+  const L = text.toLowerCase().split('\n').map(l => l.trim()).filter(Boolean);
+  const am = l => [...l.matchAll(/(\d{1,3}(?:[.\s]\d{3})*,\d{2})(?!\d)/g)].map(m => +m[1].replace(/[.\s]/g, '').replace(',', '.')).filter(v => v > 0 && v < 50000);
+  const lastAm = (i, n = 1) => { for (let j = i; j <= Math.min(L.length - 1, i + n); j++) { const a = am(L[j]); if (a.length) return a[a.length - 1]; } return 0; };
+  const r2 = v => v ? Math.round(v * 100) / 100 : 0, out = {kind: '', y};
+  if (type === 'miete') {
+    L.forEach((l, i) => { const v = lastAm(i);
+      if (!out.kalt && /(netto)?kaltmiete|grundmiete|nettomiete|miete für die wohnung/.test(l) && !/brutto|gesamt|warm/.test(l)) out.kalt = v;
+      else if (!out.heiz && /heiz|warmwasser|wärme/.test(l) && /vorauszahl|abschlag|pauschal|kosten/.test(l)) out.heiz = v;
+      else if (!out.nk && /betriebskosten|nebenkosten/.test(l) && !/heiz/.test(l)) out.nk = v;
+      else if (!out.garage && /garage|stellplatz|carport/.test(l)) out.garage = v; });
+    out.kind = /mieterhöhung/.test(text.toLowerCase()) ? 'Mieterhöhung' : /mietbescheinigung/.test(text.toLowerCase()) ? 'Mietbescheinigung' : 'Mietvertrag';
+  } else {
+    // 1. neue monatliche Vorauszahlungen (gelten ab jetzt)
+    const st = L.findIndex(l => /(neue|künftige|zukünftige|ab sofort|ab dem|anpassung).*(vorauszahlung|abschlag)|(vorauszahlung|abschlag).*(neu|künftig|ab dem|ab \d)/.test(l));
+    if (st >= 0) { for (let i = st; i < Math.min(L.length, st + 7); i++) { const l = L[i], a = am(l); if (!a.length) continue; const v = a[a.length - 1];
+        if (/heiz|wärme|warmwasser/.test(l)) out.heizN = out.heizN || v; else if (/betriebs|neben|kalt/.test(l)) out.nkN = out.nkN || v; else if (/gesamt|summe|insgesamt|monatlich/.test(l) || i === st) out.totN = out.totN || v; }
+      if (out.heizN || out.nkN) { out.heiz = out.heizN || 0; out.nk = out.nkN || (out.totN && out.heizN ? out.totN - out.heizN : 0); out.kind = 'neue Vorauszahlung'; } }
+    // 2. sonst: Jahreskosten laut Abrechnung ÷ 12
+    if (!out.kind) { let hz = 0, ww = 0, bk = 0, hzWW = false;
+      L.forEach((l, i) => { if (/vorauszahl|abschlag|guthaben|nachzahl|erstattung/.test(l)) return; const v = lastAm(i);
+        if (!v) return;
+        if (/heizkosten|heiz- und warmwasser|heizung und warmwasser|kosten für heizung|wärmekosten|heizungskosten/.test(l)) { if (v > hz) { hz = v; hzWW = /warmwasser/.test(l); } }
+        else if (/warmwasser/.test(l)) ww = Math.max(ww, v);
+        else if (/(summe|gesamt|insgesamt).*(betriebs|neben)|(betriebs|neben)kosten.*(summe|gesamt)|kalte betriebskosten|umlagefähige kosten gesamt/.test(l)) bk = Math.max(bk, v); });
+      if (hz || bk) { out.heiz = (hz + (hzWW ? 0 : ww)) / 12; out.ww = ww / 12; out.nk = bk / 12; out.kind = 'Jahreskosten ÷ 12'; } }
+  }
+  ['kalt','nk','heiz','ww','garage'].forEach(k => out[k] = r2(out[k]));
+  delete out.heizN; delete out.nkN; delete out.totN;
+  out.label = (type === 'nk' ? 'Nebenkostenabrechnung' : out.kind) + (y ? ' ' + y : '');
+  out.any = ['kalt','nk','heiz','ww','garage'].some(k => out[k] > 0);
+  return out; }
 function analyze(text){
   const t = text.toLowerCase();
   let best = 'sonst', bs = 0;
@@ -2171,14 +2241,21 @@ function analyze(text){
   if (!pid && type === 'gehalt') { const ps = S.persons.filter(p => p.role === 'eltern'); if (ps.length === 1) pid = ps[0].id; }
   const DESC = {fahrkarte:'Schülerfahrkarte', schulbedarf:'Schulbedarf', lernfoerderung:'Nachhilfe / Lernförderung', strom:'Strom', gas:'Gas', wasser:'Wasser / Abwasser', waerme:'Heizung (Fernwärme, Öl, Pellets)', muell:'Müllgebühren', telekom:'Internet / Telefon', rundfunk:'Rundfunkbeitrag', stadtwerke:'Stadtwerke', grundsteuer:'Grundsteuer', betreuung: sub === 'hort' ? 'Hortgebühren' : sub === 'tagespflege' ? 'Tagespflege-Gebühren' : 'Kindergartengebühren', essen:'Essensgeld', elternbrief: sub === 'klassenfahrt' ? 'Klassenfahrt' : 'Ausflug', gehalt:'Gehaltsabrechnung', miete:'Miete', nk:'Nebenkostenabrechnung', verein:'Vereinsbeitrag', kredit:'Hauskredit'};
   const cat = type === 'betreuung' ? (sub === 'tagespflege' ? 'tagespflege' : sub) : type === 'elternbrief' ? sub : TYPE_CAT[type] || 'sonst';
-  return {type, pid, amt, freq, desc: DESC[type] || '', cat, found: bs > 0};
+  const g = {type, pid, amt, freq, desc: DESC[type] || '', cat, found: bs > 0, y: docYear(text)};
+  if (type === 'nk') { g.freq = 'einmal'; g.desc = 'Nebenkostenabrechnung' + (/nachzahlung|nachforderung/.test(t) ? ' (Nachzahlung)' : /guthaben|erstattung/.test(t) ? ' (Guthaben)' : ''); }
+  if (APPLY[type] === 'wk') g.wk = analyzeWK(text, type, g.y);
+  return g;
 }
 function pName(id){ const p = S.persons.find(x => x.id === id); return p ? (p.name || ROLE[p.role]) : ''; }
-function applyLabel(type, pid){ const a = APPLY[type]; if (a === 'cat') return 'Als Ausgabe unter „Geld“ eintragen'; if (a === 'netto') return pid ? 'Als Nettolohn von ' + pName(pid) + ' übernehmen' : 'Als Nettolohn übernehmen (Person wählen)'; if (a === 'kalt') return 'Als Kaltmiete im Haushalt übernehmen'; if (a === 'gst') return 'Als Grundsteuer beim Eigenheim übernehmen'; if (a === 'util') return 'Unter „Direkt an Versorger gezahlt“ eintragen'; return ''; }
-function fillOcrForm(g){ $('#o_typeQ').value = ''; renderTypeOpts(g.type); $('#o_type').value = g.type; fillDocPersons(); $('#o_pid').value = g.pid; $('#o_desc').value = g.desc; $('#o_amt').value = g.amt ? g.amt.toLocaleString('de-DE', {minimumFractionDigits: 2}) : ''; $('#o_freq').value = g.freq; $('#o_cat').value = g.cat in CATS ? g.cat : 'sonst'; syncApply(); }
-function syncApply(){ const t = $('#o_type').value, a = APPLY[t]; $('#o_applyBox').classList.toggle('hide', !a); $('#o_catBox').classList.toggle('hide', a !== 'cat'); $('#o_applyL').textContent = applyLabel(t, $('#o_pid').value); }
+function applyLabel(type, pid){ const a = APPLY[type]; if (a === 'wk') return 'Wohnkosten im Haushalt aktualisieren'; if (a === 'cat') return 'Als Ausgabe unter „Geld“ eintragen'; if (a === 'netto') return pid ? 'Als Nettolohn von ' + pName(pid) + ' übernehmen' : 'Als Nettolohn übernehmen (Person wählen)'; if (a === 'kalt') return 'Als Kaltmiete im Haushalt übernehmen'; if (a === 'gst') return 'Als Grundsteuer beim Eigenheim übernehmen'; if (a === 'util') return 'Unter „Direkt an Versorger gezahlt“ eintragen'; return ''; }
+function fillOcrForm(g){ const wk = g.wk || {}, de = v => v ? v.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '';
+  ['kalt','nk','heiz','ww','garage'].forEach(k => $('#o_wk_' + k).value = de(wk[k])); $('#o_wk_label').value = wk.label || ''; OCR_Y = g.y || 0;
+  $('#o_typeQ').value = ''; renderTypeOpts(g.type); $('#o_type').value = g.type; fillDocPersons(); $('#o_pid').value = g.pid; $('#o_desc').value = g.desc; $('#o_amt').value = g.amt ? g.amt.toLocaleString('de-DE', {minimumFractionDigits: 2}) : ''; $('#o_freq').value = g.freq; $('#o_cat').value = g.cat in CATS ? g.cat : 'sonst'; syncApply(); }
+function syncApply(){ const t = $('#o_type').value, a = APPLY[t]; $('#o_applyBox').classList.toggle('hide', !a); $('#o_wkBox').classList.toggle('hide', a !== 'wk'); $$('#o_wkBox .wkMiete').forEach(x => x.classList.toggle('hide', t !== 'miete'));
+  if (a === 'wk' && !$('#o_wk_label').value) $('#o_wk_label').value = (t === 'nk' ? 'Nebenkostenabrechnung' : 'Mietvertrag') + ' ' + Y; $('#o_catBox').classList.toggle('hide', a !== 'cat'); $('#o_applyL').textContent = applyLabel(t, $('#o_pid').value); }
 ['change','input'].forEach(ev => { $('#o_type').addEventListener(ev, typeChanged); $('#o_pid').addEventListener(ev, syncApply); });
-function readOcrForm(){ return {type: $('#o_type').value, pid: $('#o_pid').value, desc: $('#o_desc').value.trim(), amt: $('#o_amt').value.trim(), freq: $('#o_freq').value, cat: $('#o_cat').value, apply: !$('#o_applyBox').classList.contains('hide') && $('#o_apply').checked}; }
+let OCR_Y = 0;
+function readOcrForm(){ return {wk: APPLY[$('#o_type').value] === 'wk' ? Object.assign({label: $('#o_wk_label').value.trim(), y: OCR_Y || +(($('#o_wk_label').value.match(/20\d\d/g) || []).pop() || 0)}, ...['kalt','nk','heiz','ww','garage'].map(k => ({[k]: $('#o_wk_' + k).value.trim()}))) : null, type: $('#o_type').value, pid: $('#o_pid').value, desc: $('#o_desc').value.trim(), amt: $('#o_amt').value.trim(), freq: $('#o_freq').value, cat: $('#o_cat').value, apply: !$('#o_applyBox').classList.contains('hide') && $('#o_apply').checked}; }
 function ocrDialog(thumb){
   $('#ocrImg').src = thumb; $('#ocrH').textContent = 'Dokument wird gelesen …'; $('#ocrStatus').textContent = 'Texterkennung auf dem Gerät'; $('#ocrBar').classList.remove('hide'); $('#ocrBar').firstElementChild.style.width = '0';
   $('#ocrSum').classList.add('hide'); $('#ocrForm').classList.add('hide'); $('#ocr').classList.remove('hide');
@@ -2200,17 +2277,30 @@ function showGuess(g, text, err){
   const who = g.pid ? ' für ' + pName(g.pid) : '';
   const q = $('#ocrQ'); q.textContent = (g.desc || DOCT[g.type]) + who;
   if (g.amt) { const sp = document.createElement('span'); sp.className = 'amt2'; sp.textContent = ' · ' + fmtEur(g.amt) + ' ' + FREQ[g.freq]; q.appendChild(sp); }
+  if (APPLY[g.type] === 'wk') { const w = g.wk || {}, parts = [['kalt','Kaltmiete'],['nk','kalte Nebenkosten'],['heiz','Heizung und Warmwasser'],['garage','Garage']].filter(([k]) => w[k] > 0).map(([k, t]) => t + ' ' + fmtEur(w[k]));
+    const older = olderKeys(w); $('#ocrAct').textContent = !parts.length ? 'Keine monatlichen Beträge gefunden – wird abgelegt. Bei „Anpassen“ kannst du sie eintragen.' : older.length === parts.length ? 'Im Haushalt steht schon ein neuerer Stand – wird nur abgelegt.' : 'Im Haushalt übernehmen: ' + parts.join(', ') + ' pro Monat (Stand: ' + w.label + (w.kind && v_nk(g) ? ', ' + w.kind : '') + ').' + (older.length ? ' Neuere Werte im Haushalt bleiben.' : '');
+    $('#ocrSum').classList.remove('hide'); return; }
   $('#ocrAct').textContent = APPLY[g.type] === 'util' && g.amt && g.freq === 'einmal' ? 'Einzelrechnung – wird abgelegt. Fällt sie regelmäßig an, wähle bei „Anpassen“ den Rhythmus, dann wird sie unter „Direkt an Versorger gezahlt“ eingetragen.' : APPLY[g.type] && g.amt ? applyLabel(g.type, g.pid) + '.' : (DOCT[g.type] ? 'Wird als „' + DOCT[g.type] + '“ abgelegt.' : '');
   $('#ocrSum').classList.remove('hide');
 }
-function applyDoc(v){
-  const a = num(v.amt); if (!v.apply || !a) return '';
+// Gibt es im Haushalt schon einen Betrag aus einem neueren Dokument?
+const v_nk = g => g.type === 'nk';
+function olderKeys(w){ const src = S.h.src || {}; return ['kalt','nk','heiz','ww','garage'].filter(k => w[k] > 0 && src[k] && src[k].doc && w.y && src[k].y > w.y); }
+function applyDoc(v, docId){
   const t = APPLY[v.type];
+  if (t === 'wk' && v.apply && v.wk) { const w = v.wk, y = w.y || 0, info = {t: w.label || DOCT[v.type], y, at: TODAY, doc: docId || true}, done = [];
+    const vals = Object.fromEntries(['kalt','nk','heiz','ww','garage'].map(k => [k, num(w[k])])); vals.y = y;
+    const skip = olderKeys(vals);
+    ['kalt','nk','heiz','ww','garage'].forEach(k => { if (!vals[k] || skip.includes(k) || (k === 'kalt' && S.h.eigentum)) return; S.h[k] = vals[k].toFixed(2).replace('.', ','); S.h.src = S.h.src || {}; S.h.src[k] = info; done.push(k); });
+    if (done.includes('ww') && !S.h.wwArt) S.h.wwArt = 'heizung';
+    return done.length ? 'Wohnkosten aktualisiert (Stand: ' + info.t + ')' : skip.length ? 'Im Haushalt steht ein neuerer Stand' : ''; }
+  const a = num(v.amt); if (!v.apply || !a) return '';
   if (t === 'cat') { const ex = S.exp.find(x => x.cat === v.cat && x.pid === v.pid && v.cat !== 'ausflug' && v.cat !== 'klassenfahrt'); if (ex) { ex.amt = String(a).replace('.', ','); ex.freq = v.freq; return 'Ausgabe aktualisiert'; } S.exp.push({id: uid(), cat: v.cat, pid: v.pid, amt: String(a).replace('.', ','), freq: v.freq}); return 'Als Ausgabe eingetragen'; }
   if (t === 'netto') { const p = S.persons.find(x => x.id === v.pid); if (!p) return ''; p.netto = String(v.freq === 'jahr' ? a / 12 : a).replace('.', ','); return 'Nettolohn übernommen'; }
   if (t === 'kalt') { S.h.kalt = String(v.freq === 'jahr' ? a / 12 : a).replace('.', ','); return 'Kaltmiete übernommen'; }
   if (t === 'gst') { S.h.grundsteuer = (v.freq === 'jahr' ? a / 12 : a).toFixed(2).replace('.', ','); return 'Grundsteuer übernommen'; }
-  if (t === 'util') { const k = v.type === 'stadtwerke' ? 'strom' : v.type, m = v.freq === 'jahr' ? a / 12 : v.freq === 'einmal' ? 0 : a; if (!m) return ''; S.h.util = S.h.util || {}; S.h.util[k] = m.toFixed(2).replace('.', ','); return (UTIL[k] || 'Kosten') + ' übernommen'; }
+  if (t === 'util') { const k = v.type === 'stadtwerke' ? 'strom' : v.type, m = v.freq === 'jahr' ? a / 12 : v.freq === 'einmal' ? 0 : a; if (!m) return ''; const old = (S.h.src || {})['u_' + k];
+    if (old && old.doc && v.y && old.y > v.y) return 'Im Haushalt steht ein neuerer Stand'; S.h.util = S.h.util || {}; S.h.util[k] = m.toFixed(2).replace('.', ','); S.h.src = S.h.src || {}; S.h.src['u_' + k] = {t: DOCT[v.type].split(' /')[0] + (v.y ? ' ' + v.y : ''), y: v.y || 0, at: TODAY, doc: docId || true}; return (UTIL[k] || 'Kosten') + ' übernommen'; }
   return '';
 }
 async function addDocs(e){
@@ -2240,7 +2330,7 @@ async function addDocs(e){
       await store.put('doc:' + id, await seal(new Uint8Array(await full.blob.arrayBuffer())));
       await store.put('th:' + id, await seal(new Uint8Array(await th.blob.arrayBuffer())));
       S.docs.push({id, type: v.type, pid: v.pid, desc: v.desc, amt: v.amt, freq: v.freq, date: new Date().toLocaleDateString('de-DE'), w: full.w, h: full.h});
-      const msg = applyDoc(v);
+      const msg = applyDoc(Object.assign(v, {y: OCR_Y}), id);
       if (msg) { try { renderHaus(); renderPersons(); renderExp(); } catch (x) {} }
       await saveNow(); renderDocs(); toast('Gespeichert' + (msg ? ' · ' + msg : ''));
     } catch (x) { toast('Speichern fehlgeschlagen'); }

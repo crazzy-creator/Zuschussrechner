@@ -67,8 +67,15 @@ Der Text im Datenschutz-Fenster (`#privHost`) passt sich dem Ort an.
   schulbedarf, lernfoerderung; `TYPE_CAT` ordnet sie der Ausgabenart zu (befoerderung, schulbedarf, nachhilfe …).
   BuT-Anträge kreuzen nach den Ausgaben an: Mittagessen, Beförderung, Teilhabe (nur unter 18), Ausflug; Schulbedarf automatisch bei
   Schulkindern. `butDocs()` passt die Unterlagenliste an die eingetragenen Ausgaben an.
+- **Wohnkosten (geprüft 13.12.2026, § 9 WoGG, § 2 und § 6 WoGV):** `kalt`, `nk` (kalte Nebenkosten an den Vermieter), `heiz` (Heizung inkl.
+  Warmwasser), `ww` (davon Warmwasser, falls ausgewiesen), `wwArt` (heizung|strom), `garage`. Wohngeld (`Wwg`) = Kaltmiete + kalte NK +
+  Wasser/Abwasser/Müll an Dritte (`UTIL_NK`); Heizung, Warmwasser, Garage zählen nicht. Grundsicherung/KiZ (`W`) = Kalt + NK + Heizung + `Wdir`.
+  MZ-Antrag: Gesamtmiete an Vermieter inkl. Heizung und Garage; Frage 24 Heizung/Warmwasser („in Heizkosten“)/Garage; Frage 25 = Wasser+Müll an Dritte.
+  **Herkunft:** `S.h.src[feld]` = {t:'Nebenkostenabrechnung 2025', y, at, doc} bzw. selbst eingetragen (`setSrc`, `renderSrc`, `small.src` unter
+  den Feldern, auch `u_<versorger>`). Scans vom Typ `nk`/`miete` (`APPLY` = 'wk') → `analyzeWK()` (neue Vorauszahlung, sonst Jahreskosten ÷ 12;
+  Mietvertrag: Kalt, Betriebskosten, Heizung, Stellplatz), `docYear()` → Jahr. Älteres Dokument überschreibt keinen neueren Stand (`olderKeys`).
 - **Versorger (`S.h.util`, €/Monat):** Wasser, Müll, Gas, Fernwärme/Öl, Strom, Internet/Telefon, Rundfunk.
-  Wasser, Müll und Heizung zählen bei Grundsicherungsgeld/KiZ zu den Wohnkosten (`Wdir`), nicht beim Wohngeld;
+  Wasser, Müll und Heizung zählen bei Grundsicherungsgeld/KiZ zu den Wohnkosten (`Wdir`); beim Wohngeld nur Wasser und Müll;
   Strom/Telefon/Rundfunk erhöhen keine Leistung. Scanner-Typen strom, gas, wasser (inkl. Fäkalien-/Abwasserentsorgung),
   waerme, muell, telekom, rundfunk, stadtwerke. Einzelrechnungen ohne Abschlag/Rhythmus werden nur abgelegt.
   Betragssuche: Summenwörter in `PRI_ALL` (zuerst „noch zu zahlen“), Steuerzeilen (`PRI_NEG`) abgewertet, Betrag auch in der Folgezeile.

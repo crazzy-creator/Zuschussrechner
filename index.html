@@ -102,7 +102,7 @@ nav.tabs button[aria-selected=true]{background:var(--red);color:#fff}
 </style>
 <div id="app" class="hide">
 <header>
-  <div class="hbar"><h1>Zuschussrechner</h1><button id="btnLock" type="button">Sperren</button></div>
+  <div class="hbar"><h1>Zuschussrechner</h1><button id="btnSearch" type="button" aria-label="Suchen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-3px"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg> Suchen</button><button id="btnLock" type="button">Sperren</button></div>
   <nav class="tabs" role="tablist" id="tabs">
     <button data-t="start" aria-selected="true">Wegweiser</button>
     <button data-t="haushalt">1 Haushalt</button>
@@ -144,6 +144,7 @@ nav.tabs button[aria-selected=true]{background:var(--red);color:#fff}
 <section data-v="start">
   <h2>Wofür brauchst du Unterstützung?</h2>
   <p class="mut">Wähle ein Thema. Du siehst, welche Leistungen passen, in welcher Reihenfolge du sie beantragst, welche Unterlagen nötig sind und woher du sie bekommst. Je mehr du unter Haushalt und Personen einträgst, desto genauer wird die Einschätzung.</p>
+  <p class="ortchip" data-ort></p>
   <div id="reminders"></div>
   <div class="tiles" id="tiles"></div>
   <div id="wdetail"></div>
@@ -164,7 +165,9 @@ nav.tabs button[aria-selected=true]{background:var(--red);color:#fff}
   <div class="grid">
     <div><label for="h_land">Bundesland</label><select id="h_land" data-h="land"><option>Sachsen</option><option>Bayern</option><option value="andere">Anderes Bundesland (folgt)</option></select></div>
     <div><label for="h_kreis">Landkreis / kreisfreie Stadt</label><select id="h_kreis" data-h="kreis"></select></div>
-  </div></div></details>
+  </div>
+  <p class="small mut">Die App erkennt den Ort aus PLZ und Ort, wo es eindeutig ist. Du kannst Bundesland und Landkreis jederzeit selbst umstellen.</p>
+  <p class="banner hide" id="kreisHint">Bitte wähle deinen Landkreis bzw. deine kreisfreie Stadt. Beispiel: Wer in Kaufering wohnt, wählt „Landkreis Landsberg am Lech“.</p></div></details>
   <details class="sec" data-sec="stelle" open><summary><span>Wohngeldstelle</span><i class="okm"></i></summary><div class="sb">
   <div class="grid">
     <div><label for="h_stelle">Wohngeldstelle</label><select id="h_stelle" data-h="stelle"></select></div>
@@ -318,6 +321,7 @@ details.nein summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 </style>
 <section data-v="ergebnis" class="hide">
   <h2>Was dir wahrscheinlich zusteht</h2>
+  <p class="ortchip" data-ort></p>
   <div id="result"></div>
   <p class="small mut">Das ist eine Schätzung zur Orientierung und keine verbindliche Beratung. Wohngeld und Kinderzuschlag werden vereinfacht geprüft. Verbindlich entscheidet nur das zuständige Amt. Werte: Stand 2026.</p>
 </section>
@@ -389,6 +393,24 @@ details.nein summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 </main>
 </div>
 
+<div id="searchDlg" class="hide" role="dialog" aria-modal="true" aria-label="Suchen"><div>
+  <div class="srow"><input id="sq" type="search" placeholder="z. B. Klassenfahrt, Wohngeld, Strom, Sicherung" autocomplete="off" enterkeyhint="search"><button class="sec" id="sClose" type="button">Schließen</button></div>
+  <p class="small mut" id="sHint">Findet Leistungen, Anträge, Formulare, deine Dokumente und die Stelle in der App, wo du etwas einträgst.</p>
+  <ul id="sRes"></ul>
+</div></div>
+<style>
+#searchDlg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:26;display:flex;justify-content:center;align-items:flex-start;padding:12px}
+#searchDlg.hide{display:none}
+#searchDlg>div{background:var(--card);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:calc(100vh - 24px);overflow-y:auto}
+#searchDlg .srow{display:flex;gap:8px}#searchDlg .srow input{flex:1;font-size:17px}
+#sRes{list-style:none;padding:0;margin:8px 0 0}
+#sRes button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 4px;min-height:52px;font-weight:400;color:var(--ink)}
+#sRes button b{display:block;font-size:16px}#sRes button span{font-size:13px;color:var(--mut)}
+#sRes button:hover,#sRes button:focus{background:var(--panel)}
+.ortchip{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;background:var(--panel);border-radius:10px;padding:8px 12px;margin:10px 0}
+.ortchip b{font-weight:600}.ortchip button{min-height:34px;padding:4px 10px;font-size:13px;margin-left:auto}
+.flash{outline:3px solid var(--och);outline-offset:4px;border-radius:8px;transition:outline-color 1.5s}
+</style>
 <style>
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
@@ -545,11 +567,17 @@ const PLABEL = [
 ];
 
 const KREISE = [
+  ['sn','– Bitte Landkreis oder Stadt wählen –'],
   ['dd','Dresden (kreisfreie Stadt)',1],['l','Leipzig (kreisfreie Stadt)',1],['c','Chemnitz (kreisfreie Stadt)',1],
   ['bz','Landkreis Bautzen'],['erz','Erzgebirgskreis'],['gr','Landkreis Görlitz'],['ll','Landkreis Leipzig'],
   ['mei','Landkreis Meißen'],['fg','Landkreis Mittelsachsen'],['tdo','Landkreis Nordsachsen'],
   ['pir','Landkreis Sächsische Schweiz-Osterzgebirge'],['v','Vogtlandkreis'],['z','Landkreis Zwickau'],
-  ['a','Augsburg (kreisfreie Stadt)',1,'Bayern'],['by','Anderer Ort in Bayern',0,'Bayern']
+  ['by','– Bitte Landkreis oder Stadt wählen –',0,'Bayern'],
+  ...(() => { const st = ['Amberg','Ansbach','Aschaffenburg','Augsburg','Bamberg','Bayreuth','Coburg','Erlangen','Fürth','Hof','Ingolstadt','Kaufbeuren','Kempten (Allgäu)','Landshut','Memmingen','München','Nürnberg','Passau','Regensburg','Rosenheim','Schwabach','Schweinfurt','Straubing','Weiden in der Oberpfalz','Würzburg'],
+      lk = ['Aichach-Friedberg','Altötting','Amberg-Sulzbach','Ansbach','Aschaffenburg','Augsburg','Bad Kissingen','Bad Tölz-Wolfratshausen','Bamberg','Bayreuth','Berchtesgadener Land','Cham','Coburg','Dachau','Deggendorf','Dillingen an der Donau','Dingolfing-Landau','Donau-Ries','Ebersberg','Eichstätt','Erding','Erlangen-Höchstadt','Forchheim','Freising','Freyung-Grafenau','Fürstenfeldbruck','Fürth','Garmisch-Partenkirchen','Günzburg','Haßberge','Hof','Kelheim','Kitzingen','Kronach','Kulmbach','Landsberg am Lech','Landshut','Lichtenfels','Lindau (Bodensee)','Main-Spessart','Miesbach','Miltenberg','Mühldorf am Inn','München','Neuburg-Schrobenhausen','Neumarkt in der Oberpfalz','Neustadt an der Aisch-Bad Windsheim','Neustadt an der Waldnaab','Neu-Ulm','Nürnberger Land','Oberallgäu','Ostallgäu','Passau','Pfaffenhofen an der Ilm','Regen','Regensburg','Rhön-Grabfeld','Rosenheim','Roth','Rottal-Inn','Schwandorf','Schweinfurt','Starnberg','Straubing-Bogen','Tirschenreuth','Traunstein','Unterallgäu','Weilheim-Schongau','Weißenburg-Gunzenhausen','Wunsiedel im Fichtelgebirge','Würzburg'],
+      slug = t => t.toLowerCase().replace(/[^a-zäöüß]+/g, '');
+    return [...st.map(n => [n === 'Augsburg' ? 'a' : 'bys_' + slug(n), n + ' (kreisfreie Stadt)', 1, 'Bayern']), ...lk.map(n => [n === 'Landsberg am Lech' ? 'lla' : 'byl_' + slug(n), 'Landkreis ' + n, 0, 'Bayern'])]
+      .sort((x, y) => x[1].replace('Landkreis ', '').localeCompare(y[1].replace('Landkreis ', ''), 'de')); })()
 ];
 const isBY = () => S.h.land === 'Bayern', isAUG = () => S.h.kreis === 'a';
 const kLand = k => k[3] || 'Sachsen';
@@ -594,7 +622,7 @@ async function seal(bytes){ const iv = crypto.getRandomValues(new Uint8Array(12)
 async function open_(rec){ return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv: rec.iv}, KEY, rec.ct)); }
 
 /* ===================== Zustand ===================== */
-const blank = () => ({v:1, h:{land:'Sachsen', kreis:'dd'}, persons:[], exp:[], inc:[], docs:[], have:{}, st:{}});
+const blank = () => ({v:1, h:{land:'Sachsen', kreis:'sn'}, persons:[], exp:[], inc:[], docs:[], have:{}, st:{}});
 let S = blank();
 let saveT = null;
 function dirty(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 500); }
@@ -668,7 +696,7 @@ window.addEventListener('hashchange', () => { if (KEY) show(location.hash.slice(
 function renderKreise(){ const land = S.h.land === 'Bayern' ? 'Bayern' : 'Sachsen', ks = KREISE.filter(k => kLand(k) === land);
   $('#h_kreis').innerHTML = ks.map(k => `<option value="${k[0]}">${esc(k[1])}</option>`).join('');
   if (!ks.some(k => k[0] === S.h.kreis)) S.h.kreis = ks[0][0]; $('#h_kreis').value = S.h.kreis; }
-$('#h_land').addEventListener('change', () => { S.h.land = $('#h_land').value; S.h.stelle = ''; S.h.stelleManual = false; renderKreise(); renderStelle(); autoStelle(); dirty(); updDone(); });
+$('#h_land').addEventListener('change', () => { S.h.land = $('#h_land').value; S.h.stelle = ''; S.h.stelleManual = false; renderKreise(); renderStelle(); autoStelle(false); dirty(); updDone(); });
 function renderUtil(){ const u = S.h.util || {}; $('#utilGrid').innerHTML = Object.entries(UTIL).map(([k, t]) => `<div><label for="u_${k}">${esc(t)} (€/Monat)</label><input id="u_${k}" data-util="${k}" inputmode="decimal" value="${esc(u[k] || '')}"></div>`).join(''); if (Object.values(u).some(v => num(v) > 0)) $('#utilBox').open = true; }
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.util; if (!k) return; S.h.util = S.h.util || {}; S.h.util[k] = e.target.value; dirty(); });
 function renderHaus(){ hFlagsInit(); renderKreise(); renderStelle(); renderUtil(); $$('[data-h]').forEach(el => { const v = S.h[el.dataset.h]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? ''; }); eigToggle(); }
@@ -718,14 +746,19 @@ function updDone(){
 }
 let updT; document.addEventListener('input', () => { clearTimeout(updT); updT = setTimeout(updDone, 250); }); document.addEventListener('change', () => { clearTimeout(updT); updT = setTimeout(updDone, 250); });
 // Wohngeldstelle automatisch aus PLZ/Ort
+// Gemeinden im Landkreis Landsberg am Lech (eindeutige Namen; „Weil“, „Rott“, „Eching“ u. a. gibt es mehrfach in Bayern)
+const LLA_ORTE = /^(landsberg|kaufering|die(ß|ss)en|utting|schondorf|greifenberg|geltendorf|denklingen|fuchstal|hurlach|igling|scheuring|prittriching|obermeitingen|p(ü|ue)rgen|thaining|unterdie(ß|ss)en|schwifting|vilgertshofen|windach|reichling|kinsau|apfeldorf|finning|eresing|penzing)\b/;
 const LKZ_PLZ = ['08056','08058','08060','08062','08064','08066','08412','08451','08371','08393','09337','09212'];
-function autoStelle(){
+function autoStelle(detect = true){
   const H = S.h, plz = (H.plz || '').trim(), city = (H.city || '').toLowerCase();
   const setK = (land, k) => { if (H.kreis === k && H.land === land) return; H.land = land; H.kreis = k; const l = $('#h_land'); if (l) l.value = land; renderKreise(); };
-  if (LKZ_PLZ.includes(plz) || /werdau|zwickau/.test(city)) setK('Sachsen', 'z');
+  if (!detect) {}
+  else if (LKZ_PLZ.includes(plz) || /werdau|zwickau/.test(city)) setK('Sachsen', 'z');
   else if (/^861[5-9]\d$/.test(plz) || /^augsburg/.test(city)) setK('Bayern', 'a');
-  if (H.stelleManual || !['z','a'].includes(H.kreis)) return;
-  const want = H.kreis === 'a' ? 'augsburg' : (plz === '08412' || /werdau/.test(city)) ? 'werdau' : (/^080(5[6-9]|6[0-6])$/.test(plz) || /^zwickau/.test(city)) ? 'zwickau' : null;
+  else if (['86899','86916'].includes(plz) || (LLA_ORTE.test(city) && !/^0/.test(plz))) setK('Bayern', 'lla');
+  const opts = Object.keys(STELLEN).filter(id => STELLEN[id].k === H.kreis);
+  if (H.stelleManual || !opts.length) return;
+  const want = H.kreis !== 'z' ? opts[0] : (plz === '08412' || /werdau/.test(city)) ? 'werdau' : (/^080(5[6-9]|6[0-6])$/.test(plz) || /^zwickau/.test(city)) ? 'zwickau' : null;
   if (!want || H.stelle === want) return;
   const presets = Object.values(STELLEN).filter(x => x.adr).map(x => x.adr.join('\n'));
   H.stelle = want; if (!H.stelleAdr || presets.includes(H.stelleAdr)) H.stelleAdr = STELLEN[want].adr.join('\n');
@@ -733,14 +766,15 @@ function autoStelle(){
 }
 ['#h_plz','#h_city'].forEach(id => document.addEventListener('input', e => { if (e.target.matches(id)) { clearTimeout(autoStelle.t); autoStelle.t = setTimeout(autoStelle, 400); } }));
 function renderStelle(){
-  const z = S.h.kreis === 'z', a = isAUG(), sel = $('#h_stelle'), cur = S.h.stelle || (z ? 'zwickau' : a ? 'augsburg' : 'andere');
-  sel.innerHTML = (z ? '<option value="zwickau">Stadt Zwickau</option><option value="werdau">Werdau</option>' : '') + (a ? '<option value="augsburg">Stadt Augsburg</option>' : '') + '<option value="andere">Andere / selbst eintragen</option>';
+  const opts = Object.keys(STELLEN).filter(id => STELLEN[id].k === S.h.kreis), sel = $('#h_stelle'), cur = S.h.stelle || opts[0] || 'andere';
+  sel.innerHTML = opts.map(id => `<option value="${id}">${esc(STELLEN[id].name)}</option>`).join('') + '<option value="andere">Andere / selbst eintragen</option>';
+  const kh = $('#kreisHint'); if (kh) { kh.classList.toggle('hide', !kreisOffen()); kh.textContent = 'Bitte wähle deinen Landkreis bzw. deine kreisfreie Stadt – davon hängt ab, wo du Anträge stellst.' + (isBY() ? ' Beispiel: Wer in Kaufering wohnt, wählt „Landkreis Landsberg am Lech“.' : ' Beispiel: Wer in Werdau wohnt, wählt „Landkreis Zwickau“.'); }
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'andere'; S.h.stelle = sel.value;
   const st = STELLEN[S.h.stelle];
-  $('#stelleInfo').textContent = st ? 'Formulare: ' + st.quelle + '. Du lädst sie einmal offiziell herunter, danach bleiben sie verschlüsselt in der App.' : isBY() ? 'Für Bayern nutzt die App die bayerische Fassung der Wohngeldanträge (aus Augsburg). Trag die Anschrift deiner Wohngeldstelle unten ein, sie wird in die Anträge übernommen.' : 'Die Bundesformulare für Miet- und Lastenzuschuss gelten überall. Die sächsischen Formulare (Heim, Verdienstbescheinigung, Veränderung) stammen vom Formularserver des Freistaats; die App trägt deine Behörde ein.';
+  $('#stelleInfo').textContent = st ? 'Formulare: ' + st.quelle + '. Du lädst sie einmal offiziell herunter, danach bleiben sie verschlüsselt in der App.' : isBY() ? 'Für Bayern nutzt die App die bayerische Fassung der Wohngeldanträge (aus Augsburg). Zuständig ist das Landratsamt deines Landkreises bzw. deine kreisfreie Stadt. Trag die Anschrift oben ein, sie wird in die Anträge übernommen.' : 'Die Bundesformulare für Miet- und Lastenzuschuss gelten überall. Die sächsischen Formulare (Heim, Verdienstbescheinigung, Veränderung) stammen vom Formularserver des Freistaats; die App trägt deine Behörde ein.';
 }
 $('#h_stelle').addEventListener('change', () => { S.h.stelleManual = true; const st = STELLEN[$('#h_stelle').value]; const presets = Object.values(STELLEN).filter(x => x.adr).map(x => x.adr.join('\n')); if (st && st.adr && (!S.h.stelleAdr || presets.includes(S.h.stelleAdr))) { S.h.stelleAdr = st.adr.join('\n'); $('#h_sadr').value = S.h.stelleAdr; } else if (st && !st.adr && presets.includes(S.h.stelleAdr)) { S.h.stelleAdr = ''; $('#h_sadr').value = ''; } S.h.stelle = $('#h_stelle').value; renderStelle(); dirty(); });
-$('#h_kreis').addEventListener('change', () => { S.h.stelle = ''; S.h.stelleManual = false; renderStelle(); autoStelle(); updDone(); });
+$('#h_kreis').addEventListener('change', () => { S.h.stelle = ''; S.h.stelleManual = false; renderStelle(); autoStelle(false); updDone(); });
 function eigToggle(){ syncRev(); $('#mietBox').classList.toggle('hide', !!S.h.eigentum || !!S.h.heim); $('#eigBox').classList.toggle('hide', !S.h.eigentum); $('#kaltWrap').classList.toggle('hide', !!S.h.eigentum); $('#wkHint').textContent = S.h.eigentum ? 'Für Eigentümer: laufende Nebenkosten (Wasser, Müll, Versicherung) ohne Grundsteuer, und Heizkosten. Die Kreditraten kommen unten.' : 'Für Mieter: Kaltmiete, Nebenkosten und Heizung laut Mietvertrag.'; renderLoans(); }
 function renderLoans(){
   const L = S.loans || [];
@@ -919,16 +953,18 @@ $('#addInc').onclick = () => { S.h.xInc = true; S.inc.push({id: uid(), type: 'mi
 /* ===================== Regeln ===================== */
 function freibetrag(b, kids){ if (b <= 0) return 0; let f = Math.min(b, 100); if (b > 100) f += 0.2 * (Math.min(b, 520) - 100); if (b > 520) f += 0.3 * (Math.min(b, 1000) - 520); if (b > 1000) f += 0.1 * (Math.min(b, kids ? 1500 : 1200) - 1000); return f; }
 function kreisInfo(){ const k = KREISE.find(x => x[0] === S.h.kreis) || KREISE[0]; return {name: k[1].replace(' (kreisfreie Stadt)', ''), stadt: !!k[2], id: k[0]}; }
+const kreisOffen = () => ['sn','by'].includes(S.h.kreis);
+const kreisWo = () => { const k = kreisInfo(); return kreisOffen() ? 'Landratsamt bzw. Stadtverwaltung deines Wohnorts' : (k.stadt ? 'Stadtverwaltung ' : 'Landratsamt ') + k.name.replace('Landkreis ', ''); };
 function amt(kind){ const k = kreisInfo();
-  if (isBY()) { const a = isAUG(), wo = a ? 'Stadt Augsburg' : 'deiner Stadt bzw. deines Landratsamts'; return ({
-    wohngeld: stelleAdr().length ? stelleAdr().join(', ') : 'Wohngeldstelle ' + wo,
-    but: a ? 'Stadt Augsburg, Amt für Soziale Leistungen, Senioren und Menschen mit Behinderung, SG 3.3, Mittlerer Lech 5, 86150 Augsburg (E-Mail bildung-teilhabe@augsburg.de, Fax 0821 324-9542). Bei Grundsicherungsgeld: Jobcenter' : 'Sozialamt ' + wo + ' (Bildungspaket) bzw. Jobcenter bei Grundsicherungsgeld',
-    jugend: 'Jugendamt – ' + (a ? 'Stadt Augsburg' : wo),
+  if (isBY()) { const a = isAUG(), L = S.h.kreis === 'lla', wo = a ? 'Stadt Augsburg' : S.h.kreis === 'by' ? 'deiner Stadt bzw. deines Landratsamts' : k.stadt ? 'Stadt ' + k.name : 'Landratsamt ' + k.name.replace('Landkreis ', ''); return ({
+    wohngeld: stelleAdr().length ? stelleAdr().join(', ') : 'Wohngeldstelle – ' + wo,
+    but: a ? 'Stadt Augsburg, Amt für Soziale Leistungen, Senioren und Menschen mit Behinderung, SG 3.3, Mittlerer Lech 5, 86150 Augsburg (E-Mail bildung-teilhabe@augsburg.de, Fax 0821 324-9542). Bei Grundsicherungsgeld: Jobcenter' : L ? 'Landratsamt Landsberg am Lech, Sozialhilfeverwaltung (Bildung und Teilhabe), Von-Kühlmann-Straße 15, 86899 Landsberg am Lech, Telefon 08191 129-0. Bei Grundsicherungsgeld: Jobcenter' : 'Sozialamt – ' + wo + ' (Bildungspaket) bzw. Jobcenter bei Grundsicherungsgeld',
+    jugend: L ? 'Amt für Jugend, Familie, Soziales und Bildung – Landratsamt Landsberg am Lech, Von-Kühlmann-Straße 15' : 'Jugendamt – ' + wo,
     elterngeld: 'Zentrum Bayern Familie und Soziales (ZBFS)' + (a ? ', Region Schwaben' : ''),
-    kita: 'Träger der Kita; Übernahme beim Jugendamt – ' + (a ? 'Stadt Augsburg' : wo)
+    kita: 'Träger der Kita; Übernahme beim Jugendamt – ' + wo
   })[kind]; }
-  const wo = k.stadt ? 'Stadtverwaltung ' + k.name : 'Landratsamt ' + k.name.replace('Landkreis ', ''); return ({
-  wohngeld: stelleAdr().length ? stelleAdr().join(', ') : (k.stadt ? 'Wohngeldstelle der Stadt ' + k.name : 'Wohngeldstelle deiner Gemeinde bzw. des Landratsamts ' + k.name.replace('Landkreis ', '')),
+  const wo = kreisWo(); return ({
+  wohngeld: stelleAdr().length ? stelleAdr().join(', ') : kreisOffen() ? 'Wohngeldstelle deiner Gemeinde bzw. deines Landratsamts' : (k.stadt ? 'Wohngeldstelle der Stadt ' + k.name : 'Wohngeldstelle deiner Gemeinde bzw. des Landratsamts ' + k.name.replace('Landkreis ', '')),
   but: S.h.kreis === 'z' ? 'Landratsamt Zwickau, Sozialamt, Postfach 10 01 76, 08067 Zwickau (Besuch: Werdauer Straße 62). Bei Grundsicherungsgeld: Jobcenter' : wo + ' (Bildungspaket) bzw. Jobcenter bei Grundsicherungsgeld',
   jugend: 'Jugendamt – ' + wo,
   elterngeld: 'Elterngeldstelle – ' + wo,
@@ -1179,6 +1215,7 @@ function card(r){
 }
 let LAST = null;
 function renderResult(){
+  renderOrt();
   if (!S.persons.length) { $('#result').innerHTML = '<p class="banner">Trag zuerst die Personen im Haushalt ein.</p>'; return; }
   LAST = compute(); const {R, bedarf, avail, sachsen} = LAST;
   const act = R.filter(r => !running(r.id));
@@ -1303,9 +1340,10 @@ function splitWidget(doc, form, fieldName, pageIndex, newName){
   } catch (e) {} return false;
 }
 const STELLEN = {
-  zwickau: {name:'Stadt Zwickau', adr:['Zwickau, Stadt - Wohngeldstelle', 'Werdauer Straße 62', '08056 Zwickau'], quelle:'sächsische Wohngeldanträge vom Formularserver des Freistaats, Anschrift der Stadt Zwickau'},
-  werdau: {name:'Werdau', adr:['Stadtverwaltung Werdau - Wohngeldstelle', 'Markt 10-18', '08412 Werdau'], quelle:'sächsische Wohngeldanträge vom Formularserver des Freistaats (dieselben wie in Zwickau), Anschrift der Stadt Werdau'},
-  augsburg: {name:'Stadt Augsburg', adr:['Stadt Augsburg - Wohngeldstelle', 'Mittlerer Lech 5', '86150 Augsburg'], quelle:'Bayern-Fassung der Wohngeldanträge von der Seite der Stadt Augsburg'}
+  zwickau: {k:'z', name:'Stadt Zwickau', adr:['Zwickau, Stadt - Wohngeldstelle', 'Werdauer Straße 62', '08056 Zwickau'], quelle:'sächsische Wohngeldanträge vom Formularserver des Freistaats, Anschrift der Stadt Zwickau'},
+  werdau: {k:'z', name:'Werdau', adr:['Stadtverwaltung Werdau - Wohngeldstelle', 'Markt 10-18', '08412 Werdau'], quelle:'sächsische Wohngeldanträge vom Formularserver des Freistaats (dieselben wie in Zwickau), Anschrift der Stadt Werdau'},
+  augsburg: {k:'a', name:'Stadt Augsburg', adr:['Stadt Augsburg - Wohngeldstelle', 'Mittlerer Lech 5', '86150 Augsburg'], quelle:'Bayern-Fassung der Wohngeldanträge von der Seite der Stadt Augsburg'},
+  landsberg: {k:'lla', name:'Landratsamt Landsberg am Lech', adr:['Landratsamt Landsberg am Lech - Wohngeldstelle', 'Von-Kühlmann-Straße 15', '86899 Landsberg am Lech'], quelle:'bayerische Fassung der Wohngeldanträge (dieselbe wie in Augsburg), Anschrift des Landratsamts Landsberg am Lech – zuständig für alle Gemeinden im Landkreis, auch Kaufering'}
 };
 const stelleAdr = () => (S.h.stelleAdr || '').split('\n').map(x => x.trim()).filter(Boolean);
 async function fillLZ(bytes){
@@ -1777,8 +1815,8 @@ const CAT = {
   leg:{t:'Landeserziehungsgeld Sachsen', was:'150 / 200 / 300 € im Monat zwischen dem 1. und 3. Geburtstag, wenn das Kind zu Hause betreut wird.', stelle:() => amt('elterngeld'), docs:['geburt','gehalt','steuer','bescheid','ausweis'], link:['https://www.familie.sachsen.de','familie.sachsen.de'], steps:['Antrag bei der Elterngeldstelle des Landkreises bzw. der Stadt.','Einkommen nachweisen.','Kein geförderter Kita- oder Tagespflegeplatz in dieser Zeit.']},
   kita:{t:'Kita- und Hortbeitrag senken', was:'Mit KiZ, Wohngeld oder Grundsicherungsgeld kein Elternbeitrag. Dazu Ermäßigung für Geschwister und Alleinerziehende.', stelle:() => amt('kita'), docs:['betreuung','bescheid','gehalt'], get link(){ return portal('Elternbeitrag'); }, steps:['Bescheid über KiZ, Wohngeld oder Grundsicherungsgeld beim Träger bzw. Jugendamt vorlegen.','Geschwister bzw. alleinerziehend bei der Anmeldung angeben.']},
   fam:{t:'Bayerisches Familiengeld', was:'250 € im Monat (ab dem 3. Kind 300 €) vom 13. bis 36. Lebensmonat – aber nur noch für Kinder, die vor 2025 geboren sind. Krippengeld und das geplante Kinderstartgeld wurden für jüngere Kinder gestrichen.', stelle:() => amt('elterngeld'), docs:['geburt','ausweis'], link:['https://www.zbfs.bayern.de','ZBFS – Familienleistungen'], steps:['Prüfen, ob das Kind vor dem 1.1.2025 geboren ist.','Mit Elterngeldantrag beim ZBFS läuft es meist automatisch, sonst Online-Antrag beim ZBFS.','Rückwirkend gibt es höchstens 3 Monate.']},
-  but:{t:'Bildungs- und Teilhabepaket', get link(){ return isAUG() ? ['https://www.augsburg.de/armutspraevention','Stadt Augsburg – Bildung und Teilhabe'] : portal('Bildung und Teilhabe'); }, was:'Mittagessen in Kita, Hort und Schule, Ausflüge, Klassenfahrten, 195 € Schulbedarf im Jahr, 15 € im Monat für Verein oder Musik, Nachhilfe.', stelle:() => amt('but'), docs:['bescheid','schule','essen','elternbrief'], steps:['Voraussetzung ist ein Bescheid über KiZ, Wohngeld oder Grundsicherungsgeld (kann parallel laufen).','Antrag bei der Stadt bzw. dem Landratsamt, mit Bescheid und Schulbescheinigung.','Für Ausflüge den Elternbrief einreichen. Essen wird oft direkt mit dem Anbieter abgerechnet.']},
-  befoerderung:{t:'Schülerbeförderung', get was(){ return isBY() ? 'In Bayern ist der Schulweg bis einschließlich der 10. Klasse grundsätzlich kostenfrei (Schulwegkostenfreiheit). Danach ist mit Bildungspaket ein Zuschuss möglich.' : 'Fahrkosten zur Schule regeln in Sachsen der Landkreis bzw. die kreisfreie Stadt, oft mit Eigenanteil. Mit Bildungspaket ist ein Zuschuss möglich.'; }, stelle:() => (kreisInfo().stadt ? 'Stadtverwaltung ' : 'Landratsamt ') + kreisInfo().name.replace('Landkreis ', '') + ' (Schulverwaltung)', docs:['schule'], get link(){ return portal('Schülerbeförderung'); }, steps:['Bei der Schule oder dem Landratsamt nach dem Antrag fragen.','Schulbescheinigung beilegen.']},
+  but:{t:'Bildungs- und Teilhabepaket', get link(){ return isAUG() ? ['https://www.augsburg.de/armutspraevention','Stadt Augsburg – Bildung und Teilhabe'] : S.h.kreis === 'lla' ? ['https://www.bayernportal.de/dokumente/leistung/914532937487?plz=86929&behoerde=63441317674&gemeinde=057079678678','BayernPortal – Bildung und Teilhabe, Landratsamt Landsberg am Lech'] : portal('Bildung und Teilhabe'); }, was:'Mittagessen in Kita, Hort und Schule, Ausflüge, Klassenfahrten, 195 € Schulbedarf im Jahr, 15 € im Monat für Verein oder Musik, Nachhilfe.', stelle:() => amt('but'), docs:['bescheid','schule','essen','elternbrief'], steps:['Voraussetzung ist ein Bescheid über KiZ, Wohngeld oder Grundsicherungsgeld (kann parallel laufen).','Antrag bei der Stadt bzw. dem Landratsamt, mit Bescheid und Schulbescheinigung.','Für Ausflüge den Elternbrief einreichen. Essen wird oft direkt mit dem Anbieter abgerechnet.']},
+  befoerderung:{t:'Schülerbeförderung', get was(){ return isBY() ? 'In Bayern ist der Schulweg bis einschließlich der 10. Klasse grundsätzlich kostenfrei (Schulwegkostenfreiheit). Danach ist mit Bildungspaket ein Zuschuss möglich.' : 'Fahrkosten zur Schule regeln in Sachsen der Landkreis bzw. die kreisfreie Stadt, oft mit Eigenanteil. Mit Bildungspaket ist ein Zuschuss möglich.'; }, stelle:() => kreisWo() + ' (Schulverwaltung)', docs:['schule'], get link(){ return portal('Schülerbeförderung'); }, steps:['Bei der Schule oder dem Landratsamt nach dem Antrag fragen.','Schulbescheinigung beilegen.']},
   wg:{t:'Wohngeld', was:'Zuschuss zur Miete oder, im Eigenheim, zur Belastung (Lastenzuschuss). Die Antragsformulare kann die App ausfüllen.', stelle:() => amt('wohngeld'), docs:['miete','nk','gehalt','ausweis','konto','bescheid'], get link(){ return portal('Wohngeld'); }, steps:['Mietbescheinigung vom Vermieter ausfüllen lassen.','Antrag bei der Wohngeldstelle, in Sachsen auch online über Amt24.','Gezahlt wird ab dem Antragsmonat, darum sofort stellen. Die Bearbeitung kann Monate dauern.','Meist für 12 Monate bewilligt, danach Weiterleistungsantrag.']},
   gsg:{t:'Grundsicherungsgeld', was:'Früher Bürgergeld. Sichert den Lebensunterhalt, wenn Einkommen, KiZ und Wohngeld nicht reichen.', stelle:() => 'Jobcenter deines Wohnorts', docs:['ausweis','miete','nk','gehalt','konto','bescheid'], link:['https://www.arbeitsagentur.de','arbeitsagentur.de'], steps:['Beim Jobcenter melden und den Antrag stellen.','Kontoauszüge, Mietvertrag und Einkommensnachweise einreichen.','Das Bildungspaket läuft dann über das Jobcenter.']},
   pass:{t:'Sozialpass (Dresden-Pass, Leipzig-Pass)', was:'Ermäßigungen für Bus und Bahn, Bad, Museen und Kultur.', stelle:() => 'Sozialamt deiner Stadt', docs:['bescheid','ausweis'], get link(){ return portal(''); }, steps:['Mit dem Bescheid über KiZ, Wohngeld oder Grundsicherungsgeld zum Sozialamt bzw. Bürgerbüro.']}
@@ -1815,6 +1853,7 @@ function wRow(it, i, numbered){
   </div></details>`;
 }
 function renderStart(){
+  renderOrt();
   const sub = t => isBY() ? t.replace('Landeserziehungsgeld', 'Familiengeld').replace(', Sozialpass', '') : t;
   $('#tiles').innerHTML = THEMEN.map(t => `<button class="tile" data-thema="${t[0]}" aria-pressed="${THEMA === t[0]}" type="button"><b>${esc(t[1])}</b><span>${esc(sub(t[2]))}</span></button>`).join('');
   // Erinnerungen
@@ -1826,6 +1865,68 @@ function renderStart(){
   const t = THEMEN.find(x => x[0] === THEMA), items = wItems(t[3]);
   $('#wdetail').innerHTML = `<h2>${esc(t[1])}</h2>${t[4] ? '<p class="mut">Die Reihenfolge ist wichtig: Erst Kinderzuschlag und Wohngeld, mit deren Bescheid dann Bildungspaket, Kita-Befreiung und Sozialpass.</p>' : '<p class="mut">Tippe auf eine Leistung für Schritte, Unterlagen und Antragsstelle.</p>'}<div class="wl">${items.map((it, i) => wRow(it, i, t[4])).join('')}</div>`;
 }
+/* ===================== Ort-Hinweis ===================== */
+function ortText(){ if (S.h.land === 'andere') return 'Anderes Bundesland – Regeln folgen'; const k = KREISE.find(x => x[0] === S.h.kreis); if (!k || kreisOffen()) return (S.h.land || 'Sachsen') + ' – Landkreis noch nicht gewählt'; return k[1].replace(' (kreisfreie Stadt)', ' (Stadt)') + ', ' + kLand(k); }
+function renderOrt(){ $$('[data-ort]').forEach(el => { el.innerHTML = `<span>Dein Ort: <b>${esc(ortText())}</b></span><button class="sec" data-ortgo type="button">Ort ändern</button>`; }); }
+function goSec(view, sec, sel){ show(view); setTimeout(() => { const d = sec ? $(`details.sec[data-sec="${sec}"]`) : null; if (d) d.open = true; const t = (sel && $(sel)) || d; if (!t) return; if (t.tagName === 'DETAILS') t.open = true; t.scrollIntoView({behavior:'smooth', block:'center'}); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1800); if (sel && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) try { t.focus({preventScroll:true}); } catch (e) {} }, 60); }
+document.addEventListener('click', e => { if (e.target.closest('[data-ortgo]')) goSec('haushalt', 'adr', '#h_kreis'); });
+
+/* ===================== Suche ===================== */
+const fold = t => String(t || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u').replace(/[^a-z0-9€]+/g, ' ');
+const SYN = {kg:'familienkasse kind', kiz:'kiz familienkasse kinderzuschlag', uvg:'unterhalt alleinerziehend jugendamt vater mutter zahlt nicht', steuer:'finanzamt elster absetzen steuererklarung entlastungsbetrag betreuungskosten',
+  mutter:'schwanger schwangerschaft mutterschutz krankenkasse geburt', eg:'elternzeit geburt baby elterngeldstelle', leg:'erziehungsgeld', fam:'krippengeld familiengeld zbfs',
+  kita:'krippe kindergarten hort tagespflege elternbeitrag gebuhren befreiung ermassigung', but:'bildungspaket but mittagessen essen schulessen ausflug klassenfahrt schulbedarf schulranzen nachhilfe lernforderung verein sport musikschule teilhabe',
+  befoerderung:'schulweg fahrkarte bus bahn fahrkosten schulerticket', wg:'mietzuschuss lastenzuschuss miete wohnkosten eigenheim', gsg:'burgergeld hartz jobcenter sozialhilfe', pass:'ermassigung sozialpass'};
+const AREAS = [
+  ['Ort ändern: Bundesland, Landkreis, Stadt', '1 Haushalt › Adresse', 'ort wohnort adresse landkreis kreis bundesland stadt plz region umzug bayern sachsen', () => goSec('haushalt', 'adr', '#h_kreis')],
+  ['Wohngeldstelle (Anschrift, Aktenzeichen)', '1 Haushalt › Wohngeldstelle', 'wohngeldstelle behorde amt landratsamt anschrift aktenzeichen wohngeldnummer', () => goSec('haushalt', 'stelle', '#h_stelle')],
+  ['Miete, Nebenkosten, Heizung, Wohnfläche', '1 Haushalt › Wohnung und Wohnkosten', 'miete kaltmiete nebenkosten heizung heizkosten wohnflache quadratmeter eigentum eigenheim untermiete heim', () => goSec('haushalt', 'wohnen', '#h_nk')],
+  ['Direkt an Versorger gezahlt (Strom, Wasser, Müll, Gas …)', '1 Haushalt › Wohnung und Wohnkosten', 'versorger stadtwerke wasserwerk wasser abwasser strom gas mull abfall fernwarme ol internet telefon rundfunk gez', () => goSec('haushalt', 'wohnen', '#utilBox')],
+  ['Darlehen und Kosten des Eigenheims', '1 Haushalt › Wohnung (bei „eigenes Haus“)', 'darlehen kredit hypothek rate tilgung zinsen grundsteuer lastenzuschuss eigenheim', () => goSec('haushalt', 'wohnen', '#h_eigen')],
+  ['Bankverbindung und Kontakt', '1 Haushalt › Kontakt', 'iban bank konto telefon email', () => goSec('haushalt', 'kontakt', '#h_iban')],
+  ['Personen, Kinder, Einkommen', '2 Personen', 'person personen kind kinder eltern partner einkommen gehalt lohn brutto netto geburtsdatum familienstand schule kita betreuung arbeitgeber', () => goSec('personen')],
+  ['Bezogene Leistungen und Bescheide', '3 Geld › Bezogene Leistungen', 'bezogene leistungen bescheid bewilligt bewilligung kindergeld wohngeld kinderzuschlag unterhaltsvorschuss grundsicherung', () => goSec('ausgaben', 'ben')],
+  ['Weitere Einnahmen', '3 Geld › Weitere Einnahmen', 'einnahmen minijob nebenjob rente unterhalt selbststandig mieteinnahmen arbeitslosengeld krankengeld', () => goSec('ausgaben', 'inc')],
+  ['Vermögen', '3 Geld › Weiteres Vermögen', 'vermogen ersparnisse sparbuch immobilie grundstuck', () => goSec('ausgaben', 'verm')],
+  ['Ausgaben: Kita, Essen, Klassenfahrt, Verein …', '3 Geld › Ausgaben', 'ausgaben kosten kita beitrag hort mittagessen klassenfahrt ausflug schulbedarf nachhilfe verein musikschule tagespflege', () => goSec('ausgaben', 'exp')],
+  ['Ergebnis: was dir zusteht', '4 Ergebnis', 'ergebnis anspruch zusteht betrag antragsmappe status beantragt bewilligt', () => goSec('ergebnis')],
+  ['Dokument fotografieren oder aus der Galerie', '5 Dokumente', 'scannen scan foto kamera galerie dokument rechnung texterkennung hochladen zuschneiden', () => goSec('dokumente', null, '.cap')],
+  ['Formulare herunterladen und ausfüllen', '5 Dokumente › Formulare', 'formular formulare antrag herunterladen ausfullen pdf', () => goSec('dokumente', null, '#formsBox')],
+  ['Alle Dokumente als PDF', '5 Dokumente', 'pdf drucken exportieren mappe alle', () => goSec('dokumente', null, '#pdfAll')],
+  ['Sicherung exportieren oder importieren', 'Info & Sicherung', 'sicherung backup export import exportieren importieren handywechsel datei json wiederherstellen', () => goSec('info', null, '#exportBtn')],
+  ['Datenschutz, Verschlüsselung, Sperre', 'Info & Sicherung › Datenschutz', 'datenschutz verschlusselung passwort sicherheit sperren sperre upload offline', () => goSec('info', null, '#wipeBtn')],
+  ['Werte 2026 (Beträge und Grenzen)', 'Info & Sicherung › Werte', 'werte tabelle grenzen regelsatz regelbedarf betrage 2026', () => goSec('info', null, '#ptable')],
+  ['Alle Daten löschen', 'Info & Sicherung', 'loschen zurucksetzen alles', () => goSec('info', null, '#wipeBtn')]
+];
+function themesOf(key){ return THEMEN.filter(t => t[3].includes(key) || ((key === 'fam' || key === 'leg') && t[3].includes('leg'))); }
+function goBen(key){ const th = themesOf(key)[0]; if (!th) return; THEMA = th[0]; show('start'); renderStart();
+  setTimeout(() => { const d = $(`#wdetail details[data-wid="${key}"]`) || $(`#wdetail details[data-wid^="${key}-"]`); const t = d || $('#wdetail'); if (d) d.open = true; t.scrollIntoView({behavior:'smooth', block:'start'}); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1800); }, 60); }
+function searchIndex(){ const out = [], R = S.persons.length ? compute().R : [];
+  const keys = Object.keys(CAT).filter(k => !(k === 'leg' && S.h.land !== 'Sachsen') && !(k === 'fam' && !isBY()) && !(k === 'pass' && isBY()));
+  keys.forEach(k => { const c = CAT[k], th = themesOf(k).map(t => t[1]), inR = R.some(r => r.id === k || r.id.startsWith(k + '-'));
+    out.push({t: c.t, w: 'Wegweiser › ' + (th.join(' oder ') || '–') + (inR ? ' · auch unter 4 Ergebnis' : '') + ' · Antrag bei: ' + c.stelle().split(/,|\. /)[0], k: c.t + ' ' + c.was + ' ' + (SYN[k] || ''), go: () => goBen(k), b: 5}); });
+  THEMEN.forEach(t => out.push({t: 'Thema: ' + t[1], w: 'Wegweiser', k: t[1] + ' ' + t[2], go: () => { THEMA = t[0]; show('start'); renderStart(); $('#wdetail').scrollIntoView({behavior:'smooth', block:'start'}); }}));
+  [...new Set([...wgFormIds(), ...butFormIds()])].forEach(id => { const f = FORMS[id]; if (f) out.push({t: 'Formular: ' + f.t, w: '5 Dokumente › Formulare' + (formMeta(id) ? ' · auf dem Gerät gespeichert' : ' · noch nicht geladen'), k: f.t + ' ' + (f.sub || '') + ' formular antrag', go: () => goSec('dokumente', null, '#formsBox')}); });
+  AREAS.forEach(a => out.push({t: a[0], w: a[1], k: a[0] + ' ' + a[2], go: a[3]}));
+  (S.docs || []).forEach(d => { const nm = d.desc || DOCT[d.type] || d.type; out.push({t: 'Dokument: ' + nm, w: '5 Dokumente · ' + (d.date || ''), k: nm + ' ' + (DOCT[d.type] || '') + ' ' + (d.note || '') + ' dokument', go: () => goSec('dokumente', null, `[data-view="${d.id}"]`)}); });
+  S.persons.forEach(p => { if (p.name) out.push({t: 'Person: ' + p.name, w: '2 Personen', k: p.name + ' person', go: () => goSec('personen')}); });
+  return out; }
+let SIDX = [];
+function runSearch(){ const q = fold($('#sq').value).trim(), toks = q.split(' ').filter(Boolean);
+  if (!toks.length) { $('#sRes').innerHTML = ''; $('#sHint').classList.remove('hide'); return; }
+  const hits = SIDX.map((e, i) => { const hay = ' ' + fold(e.k) + ' ', ti = ' ' + fold(e.t) + ' '; let sc = 0;
+    let word = true; for (const t of toks) { if (!hay.includes(t)) return null; const w = hay.includes(' ' + t); word = word && w; sc += 1 + (ti.includes(t) ? 3 : 0) + (ti.includes(' ' + t) ? 2 : 0) + (w ? 1 : 0); }
+    return [sc + (word ? (e.b || 0) : 0), i]; }).filter(Boolean).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 15);
+  $('#sHint').classList.toggle('hide', hits.length > 0);
+  $('#sRes').innerHTML = hits.length ? hits.map(([, i]) => `<li><button type="button" data-si="${i}"><b>${esc(SIDX[i].t)}</b><span>${esc(SIDX[i].w)}</span></button></li>`).join('') : '<li class="small mut" style="padding:10px 4px">Nichts gefunden. Versuch ein anderes Wort, z. B. „Essen“ statt „Mittagsverpflegung“.</li>';
+}
+function openSearch(){ SIDX = searchIndex(); $('#searchDlg').classList.remove('hide'); $('#sq').value = ''; runSearch(); setTimeout(() => $('#sq').focus(), 30); }
+const closeSearch = () => $('#searchDlg').classList.add('hide');
+$('#btnSearch').onclick = openSearch;
+$('#sClose').onclick = closeSearch;
+$('#sq').addEventListener('input', runSearch);
+$('#sq').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('#sRes [data-si]'); if (b) b.click(); } if (e.key === 'Escape') closeSearch(); });
+$('#searchDlg').addEventListener('click', e => { if (e.target.id === 'searchDlg') return closeSearch(); const b = e.target.closest('[data-si]'); if (!b) return; const it = SIDX[+b.dataset.si]; closeSearch(); it.go(); });
 $('#tiles').addEventListener('click', e => { const b = e.target.closest('[data-thema]'); if (!b) return; THEMA = THEMA === b.dataset.thema ? null : b.dataset.thema; renderStart(); if (THEMA) $('#wdetail').scrollIntoView({behavior:'smooth', block:'start'}); });
 $('#wdetail').addEventListener('change', e => onStatus(e, () => { const open = $$('#wdetail details[open]').map(d => d.dataset.wid); renderStart(); open.forEach(id => { const d = $(`#wdetail details[data-wid="${id}"]`); if (d) d.open = true; }); }));
 $('#wdetail').addEventListener('click', e => {

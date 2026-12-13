@@ -3,7 +3,8 @@
 Web-App (eine HTML-Seite, ohne Server) für Familien in Deutschland: zeigt, welche Leistungen
 wahrscheinlich zustehen, wo und wie man sie beantragt, und füllt amtliche Antragsformulare aus.
 Der Projektinhaber spricht Deutsch. Antworten, Texte in der App und Kommentare auf Deutsch.
-Regionen bisher: **Sachsen** (Landkreis Zwickau mit Werdau und Stadt Zwickau) und **Bayern** (Stadt Augsburg).
+Regionen bisher: **Sachsen** (Landkreis Zwickau mit Werdau und Stadt Zwickau) und **Bayern** (Stadt Augsburg, Landkreis Landsberg am Lech;
+alle übrigen bayerischen Landkreise und kreisfreien Städte sind wählbar, mit allgemeinen Angaben).
 
 ## Grundsätze (nicht verhandelbar)
 
@@ -70,9 +71,19 @@ Der Text im Datenschutz-Fenster (`#privHost`) passt sich dem Ort an.
   Regelbedarfe, BuT Schulbedarf 195, Teilhabe 15, Elterngeld, Wohngeld-Vermögensgrenze 60 000 + 30 000 je weitere Person …).
   Bürgergeld heißt seit 1.7.2026 **Grundsicherungsgeld**. Vermögen zählt bei KiZ/Grundsicherung (orange) und Wohngeld (rot).
   Lastenzuschuss-Belastung = Kapitaldienst + 36 €/m²/Jahr Pauschale + Grundsteuer + Verwaltung + Erbbauzins − Zuschüsse.
-- **Region:** `KREISE` (4. Feld = Bundesland), `STELLEN` (zwickau, werdau, augsburg), `autoStelle()` nach PLZ/Ort
-  (08412 → Werdau, 0805x/0806x → Zwickau, 86150–86199 → Augsburg). `isBY()`, `isAUG()`, `portal()` (Amt24 bzw. BayernPortal).
+- **Region:** `KREISE` (4. Feld = Bundesland; Bayern: alle 71 Landkreise + 25 kreisfreie Städte, Schlüssel `a` = Stadt Augsburg,
+  `lla` = Landkreis Landsberg am Lech, sonst `bys_…`/`byl_…`). Platzhalter `sn` bzw. `by` („Bitte wählen“) sind der Standard –
+  nie still einen echten Kreis vorbelegen (Fehler „automatisch Augsburg“ aus dem Test von Madeline, 13.12.2026). `kreisOffen()`, `kreisWo()`.
+  `STELLEN` (zwickau, werdau, augsburg, landsberg; Feld `k` = Kreis). `autoStelle(detect)` erkennt nach PLZ/Ort
+  (08412 → Werdau, 0805x/0806x → Zwickau, 86150–86199 → Augsburg, 86899/86916 und Gemeindenamen `LLA_ORTE` → Landsberg);
+  bei manueller Auswahl von Land/Kreis wird `autoStelle(false)` aufgerufen, damit die Wahl nicht überschrieben wird.
+  `isBY()`, `isAUG()`, `portal()` (Amt24 bzw. BayernPortal). Hinweis „Dein Ort … Ort ändern“ (`renderOrt`, `[data-ort]`) auf Wegweiser und Ergebnis.
   Werdau hat eine eigene Wohngeldstelle: Stadtverwaltung Werdau, Markt 10-18, 08412 Werdau.
+  Landsberg (geprüft 13.12.2026): Wohngeld und Bildung und Teilhabe beim Landratsamt Landsberg am Lech, Von-Kühlmann-Straße 15,
+  86899 Landsberg am Lech (Postfach 101453, 86884), Tel. 08191 129-0; BuT bei der Sozialhilfeverwaltung. Kein eigenes BuT-Formular in der App (nur Link BayernPortal).
+- **Suche:** Knopf „Suchen“ in der Kopfzeile (`#searchDlg`). `searchIndex()` baut bei jedem Öffnen: Leistungen aus `CAT` (+`SYN`),
+  Themen, Formulare der Region, App-Bereiche (`AREAS`), eigene Dokumente und Personen. Treffer zeigen, wo etwas steht, und springen
+  dorthin (`goBen`, `goSec` mit Hervorhebung `.flash`). Suchtext wird mit `fold()` vereinfacht (Umlaute, ae/oe/ue).
 - **Bayern-Besonderheiten:** kein Landeserziehungsgeld; Bayerisches Familiengeld nur für Kinder, die vor dem
   1.1.2025 geboren sind (250 €, ab 3. Kind 300 €, 13.–36. Monat); Krippengeld läuft Ende 2026 aus;
   100-€-Kindergartenzuschuss entfällt ab Januar 2027; Schulweg bis 10. Klasse kostenfrei; Augsburg Mietenstufe V.

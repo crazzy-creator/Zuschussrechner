@@ -446,7 +446,10 @@ a.btnlink{display:inline-block;box-sizing:border-box;text-decoration:none;text-a
 #dlg>div{background:var(--card);border-radius:14px;padding:20px;max-width:420px;width:100%}
 #dlg .addrow{justify-content:flex-end}
 table td,table th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
-table td:last-child{text-align:right;white-space:nowrap}
+table td:last-child{text-align:right}
+.scroll{overflow-x:auto;max-width:100%}
+#ptable td:last-child{width:42%;overflow-wrap:anywhere}
+html,body{max-width:100%;overflow-x:hidden}
 </style>
 <div id="toast" role="status"></div>
 <input type="file" id="formFile" accept="application/pdf,.pdf" class="hide">
@@ -729,8 +732,10 @@ $('#lockForm').addEventListener('submit', async e => {
 });
 /* ===================== Was ist neu ===================== */
 // Bei jeder Veröffentlichung: APP_VER erhöhen und oben in CHANGES einen Eintrag ergänzen (kurz, für Familien verständlich)
-const APP_VER = '1.8';
+const APP_VER = '1.9';
 const CHANGES = [
+  {v:'1.9', d:'16.12.2026', items:[
+    'Die Tabelle „Werte 2026“ und das Fenster „Was ist neu?“ passen jetzt auf schmale Handy-Bildschirme.']},
   {v:'1.8', d:'13.12.2026', items:[
     'Gibt es online eine neue Version, meldet die App das selbst mit „Neue Version verfügbar – Aktualisieren?“. Ein Tipp genügt, Tabs schließen ist nicht mehr nötig.']},
   {v:'1.7', d:'13.12.2026', items:[
